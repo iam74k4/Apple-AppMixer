@@ -171,6 +171,131 @@ final class ProcessTapRenderTests: XCTestCase {
         XCTAssertEqual(s.currentRight, 0)
     }
 
+    // MARK: - 配置（正面以外に置いた音）
+
+    /// 真横（右）に置いた状態。向きは回り込ませず、その方向から始める。
+    private func placedState(azimuth: Float = .pi / 2, left: Float = 1, right: Float = 1,
+                             channels: Int = 2, interleaved: Bool = true) -> TapState {
+        let s = state(left: left, right: right, channels: channels, interleaved: interleaved)
+        s.binaural.prepare(sampleRate: 48_000)
+        s.binaural.targetAzimuth = azimuth
+        s.binaural.snapToTarget()
+        return s
+    }
+
+    func testPlacedRightKeepsRightEarAndDelaysLeftEar() {
+        // 左右とも先頭に 1 だけ入った音。右に置くと、右耳にはその瞬間に、
+        // 左耳には頭を回り込むぶん（31.5 サンプル）遅れて小さく届く。
+        let frames = 64
+        let b = Buffers(buffers: 1, samples: [frames * 2])
+        b.fill(0, [1, 1])
+        let s = placedState()
+        b.render(s)
+        let out = b.out(0, count: frames * 2)
+        let leftEar = (0..<frames).map { out[2 * $0] }
+        let rightEar = (0..<frames).map { out[2 * $0 + 1] }
+
+        XCTAssertEqual(rightEar[0], 1)
+        XCTAssertEqual(rightEar[1...].map(abs).max() ?? 1, 0, accuracy: 1e-6)
+        XCTAssertEqual(leftEar[..<31].map(abs).max() ?? 1, 0, accuracy: 1e-6)
+        XCTAssertGreaterThan(abs(leftEar[31]) + abs(leftEar[32]), 0.05)
+        XCTAssertLessThan(leftEar.map(abs).max() ?? 1, 0.6)
+    }
+
+    func testPlacedAppliesGainAfterDirection() {
+        let b = Buffers(buffers: 1, samples: [8])
+        b.fill(0, [1, 1, 0, 0, 0, 0, 0, 0])
+        b.render(placedState(left: 0.5, right: 0.25))
+        // 右耳は原音にゲインだけが掛かる。左耳はまだ届いていない。
+        XCTAssertEqual(b.out(0, count: 8), [0, 0.25, 0, 0, 0, 0, 0, 0])
+    }
+
+    func testPlacedGainStillRamps() {
+        let b = Buffers(buffers: 1, samples: [8])
+        b.fill(0, [1, 1, 1, 1, 1, 1, 1, 1])
+        let s = placedState()
+        s.rampStep = 0.25
+        s.targetRight = 0
+        b.render(s)
+        let out = b.out(0, count: 8)
+        // 右耳（奇数番目）は 4 フレームで 1.0 -> 0 へ。
+        XCTAssertEqual([out[1], out[3], out[5], out[7]], [0.75, 0.5, 0.25, 0])
+        XCTAssertEqual(s.currentRight, 0)
+        XCTAssertEqual(s.currentLeft, 1)
+    }
+
+    func testPlacedNonInterleavedMatchesInterleaved() {
+        let frames = 48
+        let leftIn = (0..<frames).map { Float($0 % 5) * 0.1 }
+        let rightIn = (0..<frames).map { Float($0 % 3) * -0.2 }
+
+        let interleaved = Buffers(buffers: 1, samples: [frames * 2])
+        interleaved.fill(0, (0..<frames).flatMap { [leftIn[$0], rightIn[$0]] })
+        interleaved.render(placedState(azimuth: -1.0, left: 0.8, right: 0.6))
+        let mixed = interleaved.out(0, count: frames * 2)
+
+        let separate = Buffers(buffers: 2, samples: [frames, frames])
+        separate.fill(0, leftIn)
+        separate.fill(1, rightIn)
+        separate.render(placedState(azimuth: -1.0, left: 0.8, right: 0.6, interleaved: false))
+
+        XCTAssertEqual(separate.out(0, count: frames), (0..<frames).map { mixed[2 * $0] })
+        XCTAssertEqual(separate.out(1, count: frames), (0..<frames).map { mixed[2 * $0 + 1] })
+    }
+
+    func testPlacedLevelUsesInputPeakAndGain() {
+        let b = Buffers(buffers: 1, samples: [4])
+        b.fill(0, [0.8, -0.2, 0.1, 0.1])
+        let s = placedState(left: 0.5, right: 0.5)
+        b.render(s)
+        XCTAssertEqual(s.level, 0.4, accuracy: 1e-6)
+    }
+
+    func testFrontPlacementLeavesInputUntouched() {
+        // 正面（0）は加工しない位置。方向づけを通さず、入力がそのまま出る。
+        let b = Buffers(buffers: 1, samples: [6])
+        b.fill(0, [0.1, -0.2, 0.3, -0.4, 0.5, -0.6])
+        b.render(placedState(azimuth: 0))
+        XCTAssertEqual(b.out(0, count: 6), [0.1, -0.2, 0.3, -0.4, 0.5, -0.6])
+    }
+
+    func testMonoIgnoresPlacement() {
+        // 左右の無い形式には方向を付けられない。ゲインだけが掛かる。
+        let b = Buffers(buffers: 1, samples: [3])
+        b.fill(0, [1, 1, 1])
+        b.render(placedState(left: 0.5, right: 0.5, channels: 1))
+        XCTAssertEqual(b.out(0, count: 3), [0.5, 0.5, 0.5])
+    }
+
+    func testPlacedWithMissingRightBufferStaysSilent() {
+        // 形式はステレオの別バッファなのに、バッファが 1 本しか来ない。
+        // 片側だけ鳴らさず、無音にする（クラッシュもしない）。
+        let b = Buffers(buffers: 1, samples: [4])
+        b.fill(0, [1, 1, 1, 1])
+        let s = placedState(interleaved: false)
+        b.render(s)
+        XCTAssertEqual(b.out(0, count: 4), [0, 0, 0, 0])
+        XCTAssertEqual(s.currentLeft, 1)
+    }
+
+    func testReturningToFrontDoesNotCarryOldSoundIntoNextPlacement() {
+        let b = Buffers(buffers: 1, samples: [8])
+        b.fill(0, [1, 1, 1, 1, 1, 1, 1, 1])
+        let s = placedState()
+        b.render(s)
+        // 正面へ戻して 1 周期通す（方向づけを通さない周期）。
+        s.binaural.targetAzimuth = 0
+        s.binaural.snapToTarget()
+        b.render(s)
+        XCTAssertEqual(b.out(0, count: 8), [1, 1, 1, 1, 1, 1, 1, 1])
+        // もう一度横へ置いて無音を通す。前に通した音の残りが出てこないこと。
+        s.binaural.targetAzimuth = .pi / 2
+        s.binaural.snapToTarget()
+        b.fill(0, [0, 0, 0, 0, 0, 0, 0, 0])
+        b.render(s)
+        XCTAssertEqual(b.out(0, count: 8), [0, 0, 0, 0, 0, 0, 0, 0])
+    }
+
     // MARK: - ピークホールド
 
     func testLevelDecaysWithSilence() {

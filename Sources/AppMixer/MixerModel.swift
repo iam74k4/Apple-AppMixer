@@ -33,6 +33,8 @@ final class MixerModel: ObservableObject {
         var muted: Bool
         /// 左右バランス（-1...1、0 で中央）。
         var balance: Float
+        /// 配置の方向（ラジアン。0 が正面、+ が右、±π が真うしろ）。
+        var azimuth: Float
         var level: Float
         /// タップが張られている（＝レベルを計測できる）場合のみメーターを表示する。
         var metered: Bool
@@ -48,6 +50,8 @@ final class MixerModel: ObservableObject {
     @Published var apps: [DisplayApp] = []
     @Published var searchText: String = ""
     @Published var showAllApps: Bool = false
+    /// 一覧の代わりに配置画面（ステージ）を見せるか。
+    @Published var showsStage: Bool = false
 
     @Published var masterVolume: Float = 1.0
     @Published var masterMuted: Bool = false
@@ -121,6 +125,7 @@ final class MixerModel: ObservableObject {
     private static let duckLevelKey = "appmixer.ducking.level"
     private static let duckMicKey = "appmixer.ducking.microphone"
     private static let requestedPermissionKey = "appmixer.permission.requested"
+    private static let showsStageKey = "appmixer.view.stage"
 
     /// 一度でも許可を求めたか。求める前に勝手にダイアログを出さないための印。
     private var hasRequestedPermission: Bool {
@@ -184,6 +189,8 @@ final class MixerModel: ObservableObject {
             duckOnMicrophone = defaults.bool(forKey: Self.duckMicKey)
         }
         if duckingEnabled { startDuckTimer() }
+
+        showsStage = defaults.bool(forKey: Self.showsStageKey)
     }
 
     deinit {
@@ -373,6 +380,7 @@ final class MixerModel: ObservableObject {
                 volume: state.volume,
                 muted: state.muted,
                 balance: state.balance,
+                azimuth: state.azimuth,
                 level: controller.level(forID: app.id),
                 metered: controller.hasFreshTap(for: app),
                 // 無音になっている方が重い。こちらを優先して見せる。
@@ -443,6 +451,7 @@ final class MixerModel: ObservableObject {
                 volume: remembered.volume,
                 muted: remembered.muted,
                 balance: remembered.balance,
+                azimuth: remembered.azimuth,
                 outputDeviceUID: nil
             )
 
@@ -472,11 +481,12 @@ final class MixerModel: ObservableObject {
         guard let device = currentDefaultDeviceUID,
               let remembered = storedSettings(for: app).perDevice[device] else { return }
 
-        // 振り分け先は既に nil へ直っている。音量とミュートとバランスだけ入れ替える。
+        // 振り分け先は既に nil へ直っている。音量とミュートとバランスと方向だけ入れ替える。
         var state = controller.state(forID: app.id)
         state.volume = remembered.volume
         state.muted = remembered.muted
         state.balance = remembered.balance
+        state.azimuth = remembered.azimuth
 
         // 鳴っていないアプリにタップは張らない。controller.setVolume() を使うと
         // 張ってしまうため、状態の入れ方を再生中かどうかで分ける。
@@ -962,6 +972,31 @@ final class MixerModel: ObservableObject {
         }
     }
 
+    /// 配置（音量と方向）を設定する。配置画面のアイコンのドラッグ中に連続して
+    /// 呼ばれるため、保存は setVolume と同じく手が止まるのを待って 1 回にする。
+    func setPlacement(volume: Float, azimuth: Float, for app: AudioApp) {
+        let ok = controller.setPlacement(volume: volume, azimuth: azimuth, for: app)
+        if ok {
+            scheduleSave(for: app)
+        } else {
+            pendingSaves.removeValue(forKey: app.id)?.work.cancel()
+        }
+        // 要求した値ではなく、収めたあとの値を表示する。
+        let state = controller.state(forID: app.id)
+        updateRow(app.id) {
+            $0.volume = state.volume
+            $0.azimuth = state.azimuth
+            $0.metered = controller.hasFreshTap(for: app)
+            $0.trouble = ok ? nil : .notApplied
+        }
+    }
+
+    /// 一覧と配置画面を切り替える。次に開いたときも同じ画面から始める。
+    func setShowsStage(_ shows: Bool) {
+        showsStage = shows
+        defaults.set(shows, forKey: Self.showsStageKey)
+    }
+
     // MARK: - Master
 
     func setMasterVolume(_ volume: Float) {
@@ -1118,7 +1153,8 @@ final class MixerModel: ObservableObject {
         var stored = loaded.settings
         stored.version = StoredSettings.currentVersion
         stored.outputDeviceUID = state.outputDeviceUID
-        let volume = DeviceVolume(volume: state.volume, muted: state.muted, balance: state.balance)
+        let volume = DeviceVolume(volume: state.volume, muted: state.muted,
+                                  balance: state.balance, azimuth: state.azimuth)
         // デバイスの UID が読めないときは、そのデバイスぶんの記憶は書かない。
         // 代用キーへ書くと別デバイスの記憶と混ざってしまう。
         if let device = deviceKey(for: app) { stored.perDevice[device] = volume }
@@ -1141,7 +1177,8 @@ final class MixerModel: ObservableObject {
             return MixerController.State(outputDeviceUID: stored.outputDeviceUID)
         }
         return MixerController.State(
-            volume: saved.volume, muted: saved.muted, balance: saved.balance,
+            volume: saved.volume, muted: saved.muted,
+            balance: saved.balance, azimuth: saved.azimuth,
             outputDeviceUID: stored.outputDeviceUID
         )
     }

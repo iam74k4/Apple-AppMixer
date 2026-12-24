@@ -36,6 +36,9 @@ final class TapState: @unchecked Sendable {
     /// バランスはステレオのときだけ意味を持つ。
     var channelCount: Int = 2
     var isInterleaved: Bool = true
+    /// 置いた方向から聞こえるようにする処理（Binaural.swift）。遅延線を持つので、
+    /// IOProc の中で確保しないよう、箱と一緒に作っておく。
+    let binaural = BinauralKernel()
 }
 
 // 1 アプリ（複数の音声プロセスを含む）に対する Process Tap。
@@ -45,6 +48,7 @@ final class TapState: @unchecked Sendable {
 //     → 対象アプリの音は通常経路から消える（二重再生防止）
 //   - プライベート集約デバイス = 出力デバイス + このタップ
 //   - 単一 IOProc が「タップ入力 × ゲイン」を出力へ書き込み、同時にピークを計測
+//   - 正面以外に配置したアプリは、ゲインの前に方向づけ（BinauralKernel）を通す
 //
 // 出力デバイスは既定出力（outputDeviceUID == nil）か、指定したデバイス。
 // 指定するとそのアプリだけ別のデバイスから鳴らせる（アプリ別ルーティング）。
@@ -96,6 +100,12 @@ final class ProcessTap {
         didSet { pushTargets() }
     }
 
+    /// 置く方向（ラジアン。0 が正面、+ が右、±π が真うしろ）。
+    /// 実際の向きは、音程が揺れない速さで回り込んで追従する。
+    var azimuth: Float = 0 {
+        didSet { state.binaural.targetAzimuth = Azimuth.wrapped(azimuth) }
+    }
+
     /// 音量とバランスから左右の目標ゲインを決めて IOProc へ渡す。
     private func pushTargets() {
         let gains = state.channelCount == 2
@@ -105,11 +115,12 @@ final class ProcessTap {
         state.targetRight = gains.right
     }
 
-    /// 現在のゲインを目標に揃える（フェードさせずにその値から始める）。
-    /// 新しく張るタップで、鳴り始めに音量が滑り込むのを防ぐ。
+    /// 現在のゲインと方向を目標に揃える（フェードさせずにその値から始める）。
+    /// 新しく張るタップで、鳴り始めに音量や向きが滑り込むのを防ぐ。
     func snapToTarget() {
         state.currentLeft = state.targetLeft
         state.currentRight = state.targetRight
+        state.binaural.snapToTarget()
     }
 
     /// 直近のピーク（0...1）。メーター表示用。
@@ -158,6 +169,7 @@ final class ProcessTap {
         state.rampStep = Float(1.0 / (sampleRate * Self.rampSeconds))
         state.channelCount = max(1, Int(format.mChannelsPerFrame))
         state.isInterleaved = format.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0
+        state.binaural.prepare(sampleRate: Float(sampleRate))
         // 形式が決まったので、バランスを左右のゲインへ反映し直す。
         pushTargets()
         snapToTarget()
@@ -289,6 +301,10 @@ final class ProcessTap {
     /// それ以外（モノラル、3ch 以上）はバランスを持たず、左のゲインを全体に掛ける
     /// （pushTargets が左右を同じ値にしている）。
     ///
+    /// 正面以外に配置したステレオの音は、先に方向づけ（BinauralKernel）を通して
+    /// 出力へ書き、その出力にゲインを掛ける。正面に置いたままの音は方向づけを
+    /// 通さないので、これまでどおり入力がそのまま出る。
+    ///
     /// 確保もロックもしない。IO スレッドで呼ばれるため。
     static func render(
         input: UnsafePointer<AudioBufferList>,
@@ -316,8 +332,24 @@ final class ProcessTap {
         var peak: Float = 0
         let pairCount = min(inBuffers.count, outBuffers.count)
         let stereo = state.channelCount == 2
+        let binaural = state.binaural
+        let placed = stereo && binaural.isEngaged
 
-        for i in 0..<pairCount {
+        if placed {
+            let result = renderPlaced(
+                inBuffers, outBuffers, pairCount: pairCount, state: state,
+                left: (startLeft, targetLeft), right: (startRight, targetRight), step: step
+            )
+            endLeft = result.left
+            endRight = result.right
+            peak = result.peak
+        } else if stereo {
+            // 正面に置かれている。次に動かされたとき、古い音の残りから始めない。
+            binaural.markIdle()
+        }
+
+        // 配置した音は上で書き終えているので、ここは通さない。
+        for i in 0..<pairCount where !placed {
             let inBuffer = inBuffers[i]
             let outBuffer = outBuffers[i]
             guard let inData = inBuffer.mData, let outData = outBuffer.mData else { continue }
@@ -368,6 +400,68 @@ final class ProcessTap {
         state.level = max(displayPeak, state.level * 0.82)
     }
 
+    /// 正面以外に配置したステレオの音を、方向づけしてからゲインを掛けて書く。
+    ///
+    /// 左右を 1 組として扱う必要があるので、バッファごとに回す本体とは別にする。
+    /// 形式と合わないバッファ（左右が揃わない等）は無音のままにする。
+    /// 戻り値は、最後に掛けた左右のゲインと、入力のピーク。
+    private static func renderPlaced(
+        _ inBuffers: UnsafeMutableAudioBufferListPointer,
+        _ outBuffers: UnsafeMutableAudioBufferListPointer,
+        pairCount: Int, state: TapState,
+        left: (start: Float, target: Float), right: (start: Float, target: Float), step: Float
+    ) -> (left: Float, right: Float, peak: Float) {
+        let size = MemoryLayout<Float>.size
+        var peak: Float = 0
+
+        if state.isInterleaved {
+            // L R L R … と並ぶ 1 本のバッファ。
+            guard pairCount >= 1,
+                  let inData = inBuffers[0].mData, let outData = outBuffers[0].mData else {
+                return (left.start, right.start, 0)
+            }
+            let frames = Int(min(inBuffers[0].mDataByteSize, outBuffers[0].mDataByteSize)) / size / 2
+            guard frames > 0 else { return (left.start, right.start, 0) }
+            let inPtr = inData.assumingMemoryBound(to: Float.self)
+            let outPtr = outData.assumingMemoryBound(to: Float.self)
+            vDSP_maxmgv(inPtr, 1, &peak, vDSP_Length(frames * 2))
+            state.binaural.process(inLeft: inPtr, inRight: inPtr + 1,
+                                  outLeft: outPtr, outRight: outPtr + 1,
+                                  stride: 2, frames: frames)
+            let endLeft = applyGain(outPtr, outPtr, stride: 2, count: frames,
+                                    from: left.start, to: left.target, step: step)
+            let endRight = applyGain(outPtr + 1, outPtr + 1, stride: 2, count: frames,
+                                     from: right.start, to: right.target, step: step)
+            return (endLeft, endRight, peak)
+        }
+
+        // チャンネルごとに別のバッファ。0 が左、1 が右。
+        guard pairCount >= 2,
+              let inLeftData = inBuffers[0].mData, let inRightData = inBuffers[1].mData,
+              let outLeftData = outBuffers[0].mData, let outRightData = outBuffers[1].mData else {
+            return (left.start, right.start, 0)
+        }
+        let bytes = min(min(inBuffers[0].mDataByteSize, inBuffers[1].mDataByteSize),
+                        min(outBuffers[0].mDataByteSize, outBuffers[1].mDataByteSize))
+        let frames = Int(bytes) / size
+        guard frames > 0 else { return (left.start, right.start, 0) }
+        let inLeft = inLeftData.assumingMemoryBound(to: Float.self)
+        let inRight = inRightData.assumingMemoryBound(to: Float.self)
+        let outLeft = outLeftData.assumingMemoryBound(to: Float.self)
+        let outRight = outRightData.assumingMemoryBound(to: Float.self)
+        var peakRight: Float = 0
+        vDSP_maxmgv(inLeft, 1, &peak, vDSP_Length(frames))
+        vDSP_maxmgv(inRight, 1, &peakRight, vDSP_Length(frames))
+        state.binaural.process(inLeft: inLeft, inRight: inRight,
+                              outLeft: outLeft, outRight: outRight,
+                              stride: 1, frames: frames)
+        let endLeft = applyGain(outLeft, outLeft, stride: 1, count: frames,
+                                from: left.start, to: left.target, step: step)
+        let endRight = applyGain(outRight, outRight, stride: 1, count: frames,
+                                 from: right.start, to: right.target, step: step)
+        return (endLeft, endRight, max(peak, peakRight))
+    }
+
     /// `count` 個のサンプルを `stride` おきに辿り、ゲインを掛けて書き出す。
     /// 現在値が目標と違えば 1 サンプルずつ寄せる。戻り値は最後に掛けたゲイン。
     @inline(__always)
@@ -378,7 +472,11 @@ final class ProcessTap {
         guard count > 0 else { return start }
         if start == target {
             if target == 1.0 && stride == 1 {
-                memcpy(outPtr, inPtr, count * MemoryLayout<Float>.size)
+                // 方向づけのあとは出力をその場で書き換えるので、入力と出力が
+                // 同じ領域になる。そのときは写すものが無い。
+                if inPtr != UnsafePointer(outPtr) {
+                    memcpy(outPtr, inPtr, count * MemoryLayout<Float>.size)
+                }
             } else {
                 var g = target
                 vDSP_vsmul(inPtr, stride, &g, outPtr, stride, vDSP_Length(count))

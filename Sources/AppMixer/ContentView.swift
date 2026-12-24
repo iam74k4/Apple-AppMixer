@@ -54,6 +54,7 @@ struct ContentView: View {
         .background(GeometryReader { geo in WindowHeightSync(contentHeight: geo.size.height) })
         .animation(.easeInOut(duration: 0.18), value: model.apps.count)
         .animation(.easeInOut(duration: 0.18), value: showSettings)
+        .animation(.easeInOut(duration: 0.18), value: model.showsStage)
         .animation(.easeInOut(duration: 0.18), value: model.duckingReason)
         // 開閉はウインドウが実際に画面に出ているかで判断する。onAppear /
         // onDisappear は MenuBarExtra(.window) では来ないことがあり、
@@ -188,9 +189,26 @@ struct ContentView: View {
             Toggle("全アプリ", isOn: $model.showAllApps)
                 .toggleStyle(.checkbox)
                 .font(.caption)
+            viewPicker
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 8)
+    }
+
+    /// 一覧と配置画面の切り替え。
+    private var viewPicker: some View {
+        Picker("", selection: Binding(
+            get: { model.showsStage },
+            set: { model.setShowsStage($0) }
+        )) {
+            Image(systemName: "list.bullet").tag(false)
+            Image(systemName: "target").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.small)
+        .fixedSize()
+        .help("一覧と配置を切り替えます")
     }
 
     // MARK: - App list
@@ -200,6 +218,8 @@ struct ContentView: View {
         return Group {
             if rows.isEmpty {
                 emptyState
+            } else if model.showsStage {
+                StageView(model: model, apps: rows)
             } else {
                 ScrollView {
                     // 遅延生成だと画面外の行が測れず高さが出ないため VStack を使う。

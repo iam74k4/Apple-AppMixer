@@ -18,14 +18,20 @@ final class MixerController {
         var muted: Bool = false
         /// 左右バランス（-1 で左だけ、0 で中央、+1 で右だけ）。
         var balance: Float = 0
+        /// 配置の方向（ラジアン。0 が正面、+ が右、±π が真うしろ）。
+        var azimuth: Float = 0
         /// 出力先デバイスの UID。nil なら既定出力に追従する。
         var outputDeviceUID: String?
         /// ユーザー操作による音量（ダッキングを含まない）。
         var userGain: Float { muted ? 0.0 : volume }
         /// バランスを中央から動かしているか。
         var hasBalance: Bool { abs(balance) > 0.001 }
+        /// 正面以外に配置しているか。
+        var hasPlacement: Bool { abs(azimuth) > 0.001 }
         /// 既定と異なる設定を持っているか（＝タップを維持すべきか）。
-        var isCustomized: Bool { userGain < 0.999 || outputDeviceUID != nil || hasBalance }
+        var isCustomized: Bool {
+            userGain < 0.999 || outputDeviceUID != nil || hasBalance || hasPlacement
+        }
     }
 
     /// ダッキング中に適用する倍率（1.0 で無効）。
@@ -151,6 +157,19 @@ final class MixerController {
     func setBalance(_ balance: Float, for app: AudioApp) -> Bool {
         var s = states[app.id] ?? State()
         s.balance = Balance.clamped(balance)
+        states[app.id] = s
+        return apply(s, for: app)
+    }
+
+    /// 配置（音量と方向）をまとめて設定する。反映できたら true。
+    ///
+    /// 配置画面のドラッグは 1 回の動きで両方を変える。別々に設定すると、
+    /// 片方だけ通ってもう片方が失敗した中途半端な状態が残りうる。
+    @discardableResult
+    func setPlacement(volume: Float, azimuth: Float, for app: AudioApp) -> Bool {
+        var s = states[app.id] ?? State()
+        s.volume = max(0.0, min(1.0, volume))
+        s.azimuth = Azimuth.wrapped(azimuth)
         states[app.id] = s
         return apply(s, for: app)
     }
@@ -446,6 +465,7 @@ final class MixerController {
                 // デバイスで再生中の全アプリが音飛びするため。
                 tap.gain = gain
                 tap.balance = state.balance
+                tap.azimuth = state.azimuth
                 return true
             }
             // 先に新しいタップを起動してから古い方を破棄する（make-before-break）。
@@ -473,10 +493,10 @@ final class MixerController {
     }
 
     /// この設定を鳴らすのにタップが要るか。
-    /// 原音のまま（ダッキング込みで 100%）、既定出力、バランス中央なら、
+    /// 原音のまま（ダッキング込みで 100%）、既定出力、バランス中央、正面なら、
     /// 通常経路のままでよい。
     static func requiresTap(gain: Float, state: State) -> Bool {
-        gain < 0.999 || state.outputDeviceUID != nil || state.hasBalance
+        gain < 0.999 || state.outputDeviceUID != nil || state.hasBalance || state.hasPlacement
     }
 
     /// 現在の設定に一致するタップが張られているか。
@@ -591,11 +611,12 @@ final class MixerController {
         // （開始時にフェードさせない）。
         tap.gain = gain
         tap.balance = state.balance
+        tap.azimuth = state.azimuth
         do {
             try tap.activate()
             // 成功も残す。失敗だけだと「張られたのか、張る必要が無かったのか」が
             // ログから分からず、実機での確認がしづらい。
-            AppLog.audio.info("Activated tap for \(app.name, privacy: .private) (\(app.processObjectIDs.count, privacy: .public) processes, gain \(gain, privacy: .public), balance \(state.balance, privacy: .public))")
+            AppLog.audio.info("Activated tap for \(app.name, privacy: .private) (\(app.processObjectIDs.count, privacy: .public) processes, gain \(gain, privacy: .public), balance \(state.balance, privacy: .public), azimuth \(state.azimuth, privacy: .public))")
             return tap
         } catch {
             AppLog.audio.error("Failed to activate tap for \(app.name, privacy: .private): \(error.localizedDescription, privacy: .public)")
@@ -721,6 +742,7 @@ final class MixerController {
         let newTap = ProcessTap(processObjectIDs: oldTap.processObjectIDs)
         newTap.gain = oldTap.gain
         newTap.balance = oldTap.balance
+        newTap.azimuth = oldTap.azimuth
         do {
             // 新しい出力先のタップを起動してから古い方を落とす。
             // 逆順にすると、その隙間だけ対象アプリが全音量で鳴る。

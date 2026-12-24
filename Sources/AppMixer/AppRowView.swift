@@ -16,7 +16,7 @@ struct AppRowView: View {
     /// そうしないと「なぜこのアプリだけ音が違うのか」が分からなくなる。
     private var showsControls: Bool {
         isHovered || display.muted || display.outputDeviceUID != nil
-            || display.volume < 0.999 || display.balance != 0
+            || display.volume < 0.999 || display.balance != 0 || display.azimuth != 0
     }
 
     var body: some View {
@@ -46,6 +46,8 @@ struct AppRowView: View {
             nameLabel
 
             statusBadge
+
+            placementBadge
 
             Spacer(minLength: 6)
 
@@ -103,6 +105,20 @@ struct AppRowView: View {
                 .font(.caption2)
                 .foregroundStyle(Color.orange)
                 .help("通話中のため自動で音量を下げています")
+        }
+    }
+
+    /// 正面以外に配置している行に、その向きを出す。これが無いと、一覧だけを
+    /// 見ている人には「なぜこのアプリだけ横から聞こえるのか」が分からない。
+    @ViewBuilder
+    private var placementBadge: some View {
+        if display.azimuth != 0 {
+            Text(Stage.directionLabel(display.azimuth))
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .help("配置で向きを変えています。配置の画面でアイコンをダブルクリックすると正面に戻ります")
         }
     }
 

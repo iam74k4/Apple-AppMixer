@@ -53,3 +53,15 @@
 "通知音・警告音・効果音など、アプリに属さない音をまとめたものです" = "Notification, alert and interface sounds, and any other audio that does not belong to an app";
 "左右バランス: %@。ドラッグで片側を絞り、ダブルクリックで中央に戻します" = "Balance: %@. Drag to lower one side; double-click to center";
 "中央" = "Center";
+
+/* 配置（ステージ） */
+"一覧と配置を切り替えます" = "Switch between the list and the stage";
+"アイコンをドラッグして配置" = "Drag an icon to place it";
+"%@。ドラッグで配置し、ダブルクリックで正面・100%% に戻します" = "%@. Drag to place it; double-click to bring it back to the front at 100%%.";
+"配置で向きを変えています。配置の画面でアイコンをダブルクリックすると正面に戻ります" = "Placed away from the front. Double-click its icon on the stage to bring it back.";
+"正面" = "Front";
+"真うしろ" = "Behind";
+"左" = "Left";
+"右" = "Right";
+"左うしろ" = "Rear left";
+"右うしろ" = "Rear right";
