@@ -8,9 +8,9 @@ name: tag-release
 #
 # タグはここでは打たない。審査に出すときに make tag で打つ（docs/release-flow.md）。
 #
-# 注意: cron はこのリポジトリの既定ブランチ（main）にあるファイルで動く。
-# このワークフローを直したら main に入るまで反映されない（develop へマージ
-# しただけでは、次のリリースで main に入るまで古い定義のまま動く）。
+# 注意: cron はこのリポジトリの既定ブランチ（develop）にあるファイルで動く。
+# このワークフローを直したら、develop へマージした時点で反映される。
+# 判定に読むのは常に main の中身（下の checkout の ref: main）。
 
 on:
   schedule:
