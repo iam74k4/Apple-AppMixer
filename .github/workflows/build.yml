@@ -3,20 +3,18 @@ name: build
 # ビルドが通ることだけを見る CI。
 # これが無いと、コンパイルすら確認されていない変更が develop に入りうる。
 
+# 走らせるのは PR だけ。main / develop への push（マージ）では走らせない。
+# どちらのブランチも Ruleset で PR と build が必須なので、マージの前に、
+# マージした後の形（refs/pull/N/merge）で一度通っている。マージのたびに
+# もう一度走らせると、同じ中身の確認に macOS ランナーを二重に使う。
 on:
-  push:
-    branches: [main, develop]
   pull_request:
     branches: [main, develop]
 
-# PR は最新の push だけ見れば足りるので打ち切る。
-# main / develop は各コミットの結果を残したいので打ち切らない。
-# 一括で cancel-in-progress: true にすると、続けてマージしたときに
-# 先のマージコミットの build が後続に殺され、統合ブランチに
-# 「ビルドが通るか確認されていないコミット」が残る。
+# 最新の push だけ見れば足りるので、同じ PR の古い実行は打ち切る。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

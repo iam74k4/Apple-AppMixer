@@ -267,7 +267,7 @@ submit 以降はそのまま使える。
 
 - `.github/workflows/release.yml` — main マージでアップロードし、審査に出す
 - `.github/workflows/tag-release.yml` — 配信を検知してタグと GitHub Release を作る
-- `.github/workflows/build.yml` — 通常のビルド確認 CI
+- `.github/workflows/build.yml` — 通常のビルド確認 CI（PR だけ。マージの後の push では走らない）
 - `scripts/asc.py` — App Store Connect API を叩く道具
 - `scripts/changelog-section.sh` — CHANGELOG から該当バージョンの節を取り出す
 - `Makefile` — `make mas` が提出物を作る本体
