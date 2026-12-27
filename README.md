@@ -1,17 +1,14 @@
+<img src="docs/images/icon.png" width="96" alt="">
+
 # AppMixer
 
-![Platform](https://img.shields.io/badge/platform-macOS%2014.4%2B-blue)
-![Swift](https://img.shields.io/badge/swift-5.9-F05138?logo=swift&logoColor=white)
-![License](https://img.shields.io/badge/license-Proprietary-lightgrey)
+**アプリごとに音量を変える、macOS のメニューバー常駐ミキサー。**
 
-**macOS でアプリケーションごとに音量を変える、メニューバー常駐のボリュームミキサー。**
+![platform: macOS 14.4+](https://img.shields.io/badge/platform-macOS%2014.4%2B-222226?style=flat-square&logo=apple&logoColor=white)
+![language: Swift](https://img.shields.io/badge/language-Swift-F05138?style=flat-square&logo=swift&logoColor=white)
+![license: All Rights Reserved](https://img.shields.io/badge/license-All%20Rights%20Reserved-555555?style=flat-square)
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mixer-dark.svg">
-    <img src="docs/images/mixer-light.svg" width="420" alt="AppMixer のミキサー画面。マスター音量と、アプリごとの音量スライダー・レベルメーター・出力先が並んでいる">
-  </picture>
-</p>
+![AppMixer のミキサー画面。マスター音量と、アプリごとの音量スライダー・レベルメーター・出力先が並ぶ](docs/images/screen.png)
 
 ## 機能
 
@@ -31,25 +28,15 @@
 
 ## インストール
 
-Mac App Store で公開予定（現在提出準備中）。それまでは [ソースからビルド](#ソースからビルドする)してください。
+[Mac App Store](https://apps.apple.com/jp/app/appmixer/id6804171608) から入れる。
 
 ## 価格
 
-買い切り（購読なし）。外部への情報送信は一切ありません。
+買い切り（300 円）。
 
-## ソースからビルドする
+## プライバシー
 
-Xcode 15.3 以降（macOS 14.4 SDK）が必要です。
-
-```bash
-git clone https://github.com/iam74k4/Apple-AppMixer.git
-cd Apple-AppMixer
-make run
-```
-
-自動テストは `make test` で走ります。
-
-初回起動時に「システム音声録音」の許可を求められるので許可してください。
+外部への情報送信はない。詳しくは [`PRIVACY.md`](PRIVACY.md)。
 
 ## 既知の制約
 
@@ -57,7 +44,27 @@ make run
 - 増幅（100%超）はできません
 - AppMixer を終了すると、音量を変えたアプリは元の音量に戻ります
 
+## 開発
+
+Xcode 15.3 以降（macOS 14.4 SDK）が必要。
+
+```bash
+git clone https://github.com/iam74k4/Apple-AppMixer.git
+cd Apple-AppMixer
+make run     # ビルドして起動
+make test    # 自動テスト
+```
+
+## ドキュメント
+
+| 文書 | 中身 |
+|---|---|
+| [docs/release-flow.md](docs/release-flow.md) | 版の上げ方と、App Store への出し方 |
+| [docs/app-store.md](docs/app-store.md) | App Store の掲載情報 |
+| [docs/approach-comparison.md](docs/approach-comparison.md) | 方式の比較 |
+| [docs/feasibility-study.md](docs/feasibility-study.md) | 実現性の調査 |
+| [CHANGELOG.md](CHANGELOG.md) | 変更の記録 |
+
 ## ライセンス
 
-Copyright © 2026 iam74k4. All Rights Reserved.
-詳細は [`LICENSE`](LICENSE) を参照してください。
+Copyright © 2026 iam74k4. All Rights Reserved. 詳細は [`LICENSE`](LICENSE)。
