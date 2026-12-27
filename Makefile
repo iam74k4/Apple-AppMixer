@@ -81,7 +81,8 @@ check-version:
 	fi
 	@./scripts/version.sh files
 
-# リリースのタグ。見るのは手元のブランチではなく origin/main の先頭なので、develop にいるまま打てる。
+# リリースのタグ。ふだんは auto-release.yml が main へのマージで打つ。手で打つのは、develop を通さずに
+# main へ入れた直しを出すとき。見るのは手元のブランチではなく origin/main の先頭なので、develop にいるまま打てる。
 # release.yml も同じスクリプト（verify）を最初に通す。
 check-tag:
 	@./scripts/version.sh check

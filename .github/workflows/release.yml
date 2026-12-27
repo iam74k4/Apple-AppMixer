@@ -1,26 +1,27 @@
 name: release
 
-# 版のタグ（vX.Y.Z）の push で、App Store 提出用の .pkg を作り、App Store Connect へ
-# アップロードして、そのまま審査に出すところまでを自動で進める。main へのマージだけでは何も走らない。
-# タグは make tag（scripts/version.sh）で打つ。連番か、版と CHANGELOG が合っているかをそこで確かめ、
-# このワークフローも最初に同じ確認をする（手で打ったタグもここで止まる）。
+# develop から main へのプルリクエストをマージすると、auto-release.yml が版のタグ（vX.Y.Z）を打ち、
+# tag の入力を付けてこのワークフローを main から始める。App Store 提出用の .pkg を作り、App Store Connect へ
+# アップロードして、審査に出すところまで進める。版が連番か、CHANGELOG と合っているかは、ここでも最初に確かめる。
 #
 #   upload  … 署名して .pkg を作り、App Store Connect へ送る（macOS ランナー）
 #   submit  … 処理の終了を待ち、バージョンにビルドを紐づけ、審査に出す（Linux）
 #
 # 配信が始まったあとの GitHub Release は tag-release.yml が作る（タグ = 審査に出した版、Release = 世に出た版）。
-# 必要な Secrets は docs/release-flow.md にまとめてある。未設定のままタグを打つと
+# 必要な Secrets は docs/release-flow.md にまとめてある。未設定のままだと
 # 署名の段階で落ちる（プロダクトには影響しない）。
 
 on:
-  push:
-    # vX.Y.Z だけ。v1.2.0-beta のようなタグでは走らせない。
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
-  # Secrets を直した後の再実行や、初回の疎通確認のために手でも回せるようにする。
+  # auto-release.yml が始める。Secrets を直した後の再実行や、初回の疎通確認のために手でも回せる。
+  # どちらも main から走らせる（Environment の release が main だけを許す）。
   workflow_dispatch:
     inputs:
+      tag:
+        description: "審査に出す版のタグ（vX.Y.Z）。空なら、アップロードまで"
+        type: string
+        default: ""
       mode:
-        description: "どこまでやるか（upload: アップロードまで。main から選ぶ / submit: 審査に出すまで。版のタグから選ぶ）"
+        description: "submit: リポジトリ変数 ASC_AUTO_SUBMIT が false でも、tag の版を審査に出す"
         type: choice
         options: [upload, submit]
         default: upload
@@ -40,50 +41,50 @@ env:
 jobs:
   upload:
     runs-on: macos-latest
+    timeout-minutes: 60
     # 署名証明書と App Store Connect の API キーは Environment（release）の
     # Secrets に置く。リポジトリ Secrets だと、どのブランチのどのワークフローからも
-    # 読めてしまう。Environment 側で配備できるものを main と v* のタグに限れば、提出に使える鍵は
-    # main を通ったコードと、版のタグを打ったコミットからしか触れない。タグは作業ブランチのコミットにも
-    # 打てるので、v* のタグも Ruleset で守る（docs/release-flow.md）。
+    # 読めてしまう。Environment 側で配備できるブランチを限り、保護ルールを通ったコードからしか
+    # 鍵に触れないようにする（docs/release-flow.md）。
     environment: release
     outputs:
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.pkg.outputs.build }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag || github.sha }}
           # タグが連番か、main の履歴にあるかを確かめるため、履歴とタグが全部要る。
           fetch-depth: 0
 
       - name: 出す版かどうかを判定
         id: version
         env:
-          # タグの push のときは inputs が空なので、ふだんのリリース（submit）として扱う。
-          MODE: ${{ inputs.mode || 'submit' }}
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
         run: |
           # 版の読み方は scripts/version.sh の 1 か所に寄せている。
           VERSION=$(./scripts/version.sh show)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ "$MODE" = submit ]; then
-            if [ "$GITHUB_REF_TYPE" != tag ]; then
-              echo "::error::mode=submit は版のタグ（v${VERSION} など）からだけ走らせられます（いま: ${GITHUB_REF_NAME}）。審査に出すには make tag でタグを打ってください。"
-              exit 1
-            fi
-            # 形・main の履歴にあるか・版と CHANGELOG との一致・連番を確かめる。make tag と同じ確認。
-            ./scripts/version.sh verify "$GITHUB_REF_NAME" HEAD
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::main からだけ走らせられます（いま: ${GITHUB_REF_NAME}）。"
+            exit 1
+          fi
+          if [ -n "$TAG" ]; then
+            # 形・main の履歴にあるか・版と CHANGELOG との一致・連番を確かめる。タグを打つときと同じ確認。
+            ./scripts/version.sh verify "$TAG" HEAD
+          elif [ "$MODE" = submit ]; then
+            echo "::error::審査に出す版のタグを tag に入れてください（v${VERSION} など）。"
+            exit 1
           else
-            if [ "$GITHUB_REF" != refs/heads/main ]; then
-              echo "::error::mode=upload は main からだけ走らせられます（いま: ${GITHUB_REF_NAME}）。"
-              exit 1
-            fi
             # タグがある = もう審査に出した版。配信が始まると、Apple はその版の新しいビルドを受け付けない。
             if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
               echo "::error::v${VERSION} はもう審査に出した版（タグあり）です。bundle/Info.plist の版と CHANGELOG の先頭の見出しを次の版に上げてから走らせてください。"
               exit 1
             fi
           fi
-          echo "v$VERSION をアップロードします（mode=${MODE}）。"
+          echo "v$VERSION をアップロードします。"
 
       - name: 署名の準備（証明書とプロファイルを取り込む）
         env:
@@ -163,15 +164,18 @@ jobs:
   # 絵の差し替えもビルドの紐づけも弾かれる。
   withdraw:
     needs: upload
-    # mode=upload（main から）はアップロードだけで終える。
-    if: startsWith(github.ref, 'refs/tags/v')
+    # tag が空なら、アップロードだけで終える。
+    if: inputs.tag != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: release
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -192,14 +196,17 @@ jobs:
   # 取り込んでいる間）は版が審査に出せる状態ではなく、提出が 409 で落ちる。
   screenshots:
     needs: [upload, withdraw]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: inputs.tag != ''
     runs-on: macos-latest
+    timeout-minutes: 30
     environment: release
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -225,22 +232,20 @@ jobs:
   # 高いので、Xcode の要らないここは Linux で待つ。
   submit:
     needs: [upload, withdraw, screenshots]
-    # 審査に出すのは、版のタグ（v*）の実行で次のどちらかのとき。
-    #   - タグの push（ふだんのリリース）。リポジトリ変数 ASC_AUTO_SUBMIT が 'false' なら出さない
-    #   - 手動実行で mode=submit を選んだとき。明示的な指示なので ASC_AUTO_SUBMIT は見ない
-    if: >-
-      startsWith(github.ref, 'refs/tags/v')
-      && ((github.event_name == 'push' && vars.ASC_AUTO_SUBMIT != 'false')
-      || (github.event_name == 'workflow_dispatch' && inputs.mode == 'submit'))
+    # 審査に出すのは、tag を付けた実行だけ。リポジトリ変数 ASC_AUTO_SUBMIT が 'false' なら出さない。
+    # 手動実行で mode=submit を選んだときは、明示的な指示なので ASC_AUTO_SUBMIT は見ない。
+    if: inputs.tag != '' && (inputs.mode == 'submit' || vars.ASC_AUTO_SUBMIT != 'false')
     runs-on: ubuntu-latest
     # upload と同じ API キーを使う。
     environment: release
     timeout-minutes: 90
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
