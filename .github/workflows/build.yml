@@ -3,20 +3,18 @@ name: build
 # ビルドが通ることだけを見る CI。
 # これが無いと、コンパイルすら確認されていない変更が develop に入りうる。
 
+# 走らせるのは PR だけ。main / develop への push（マージ）では走らせない。
+# どちらのブランチも Ruleset で PR と build が必須なので、マージの前に、
+# マージした後の形（refs/pull/N/merge）で一度通っている。マージのたびに
+# もう一度走らせると、同じ中身の確認に macOS ランナーを二重に使う。
 on:
-  push:
-    branches: [main, develop]
   pull_request:
     branches: [main, develop]
 
-# PR は最新の push だけ見れば足りるので打ち切る。
-# main / develop は各コミットの結果を残したいので打ち切らない。
-# 一括で cancel-in-progress: true にすると、続けてマージしたときに
-# 先のマージコミットの build が後続に殺され、統合ブランチに
-# 「ビルドが通るか確認されていないコミット」が残る。
+# 最新の push だけ見れば足りるので、同じ PR の古い実行は打ち切る。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -64,18 +62,8 @@ jobs:
       # リリースノートは CHANGELOG の節をそのまま使うため、ここでずれを止める。
       - name: バージョンの整合を確認
         run: |
-          plist=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" bundle/Info.plist)
-          latest=$(grep -m1 -o '^## \[[0-9][^]]*\]' CHANGELOG.md | sed 's/^## \[//; s/\]$//')
-          echo "Info.plist: $plist"
-          echo "CHANGELOG:  $latest"
-          if [ -z "$latest" ]; then
-            echo "error: CHANGELOG.md にバージョン見出し（## [X.Y.Z]）がありません。"
-            exit 1
-          fi
-          if [ "$plist" != "$latest" ]; then
-            echo "error: バージョンが食い違っています。どちらかを合わせてください。"
-            exit 1
-          fi
+          make check-version
+          plist=$(./scripts/version.sh show)
           # 英語のページのリリースノートは CHANGELOG.en.md から入れる。節が無いまま
           # 出すと、英語のページの「このバージョンでの変更点」が空のまま止まる。
           if [ -z "$(./scripts/changelog-section.sh "$plist" CHANGELOG.en.md)" ]; then

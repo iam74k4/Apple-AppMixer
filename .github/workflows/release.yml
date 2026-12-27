@@ -1,25 +1,29 @@
 name: release
 
-# main へのマージで、App Store 提出用の .pkg を作り、App Store Connect へ
-# アップロードして、そのまま審査に出すところまでを自動で進める。
+# 版のタグ（vX.Y.Z）の push で、App Store 提出用の .pkg を作り、App Store Connect へ
+# アップロードして、そのまま審査に出すところまでを自動で進める。main へのマージだけでは何も走らない。
+# タグは make tag（scripts/version.sh）で打つ。連番か、版と CHANGELOG が合っているかをそこで確かめ、
+# このワークフローも最初に同じ確認をする（手で打ったタグもここで止まる）。
 #
 #   upload  … 署名して .pkg を作り、App Store Connect へ送る（macOS ランナー）
 #   submit  … 処理の終了を待ち、バージョンにビルドを紐づけ、審査に出す（Linux）
 #
-# 配信が始まったあとのタグ打ちは tag-release.yml が引き取る。
-# 必要な Secrets は docs/release-flow.md にまとめてある。未設定のまま main へ
-# マージすると署名の段階で落ちる（プロダクトには影響しない）。
+# 配信が始まったあとの GitHub Release は tag-release.yml が作る（タグ = 審査に出した版、Release = 世に出た版）。
+# 必要な Secrets は docs/release-flow.md にまとめてある。未設定のままタグを打つと
+# 署名の段階で落ちる（プロダクトには影響しない）。
 
 on:
   push:
-    branches: [main]
+    # vX.Y.Z だけ。v1.2.0-beta のようなタグでは走らせない。
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   # Secrets を直した後の再実行や、初回の疎通確認のために手でも回せるようにする。
   workflow_dispatch:
     inputs:
-      submit:
-        description: "審査に出すところまでやる"
-        type: boolean
-        default: true
+      mode:
+        description: "どこまでやるか（upload: アップロードまで。main から選ぶ / submit: 審査に出すまで。版のタグから選ぶ）"
+        type: choice
+        options: [upload, submit]
+        default: upload
 
 # アップロードを途中で打ち切ると App Store Connect に処理中のビルドが残るため、
 # 後続を待たせる（cancel はしない）。
@@ -38,37 +42,50 @@ jobs:
     runs-on: macos-latest
     # 署名証明書と App Store Connect の API キーは Environment（release）の
     # Secrets に置く。リポジトリ Secrets だと、どのブランチのどのワークフローからも
-    # 読めてしまう。Environment 側で配備ブランチを main に限れば、提出に使える鍵は
-    # main を通ったコードからしか触れない。
+    # 読めてしまう。Environment 側で配備できるものを main と v* のタグに限れば、提出に使える鍵は
+    # main を通ったコードと、版のタグを打ったコミットからしか触れない。タグは作業ブランチのコミットにも
+    # 打てるので、v* のタグも Ruleset で守る（docs/release-flow.md）。
     environment: release
     outputs:
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.pkg.outputs.build }}
-      release: ${{ steps.version.outputs.release }}
 
     steps:
       - uses: actions/checkout@v7
         with:
-          # 「この版はもう出したか」をタグの有無で判定するため、履歴とタグが全部要る。
+          # タグが連番か、main の履歴にあるかを確かめるため、履歴とタグが全部要る。
           fetch-depth: 0
 
       - name: 出す版かどうかを判定
         id: version
+        env:
+          # タグの push のときは inputs が空なので、ふだんのリリース（submit）として扱う。
+          MODE: ${{ inputs.mode || 'submit' }}
         run: |
-          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" bundle/Info.plist)
+          # 版の読み方は scripts/version.sh の 1 か所に寄せている。
+          VERSION=$(./scripts/version.sh show)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            # タグがある = 配信済みの版。バージョンを上げずに main へマージした
-            # （ドキュメント修正など）だけなので、アップロードしない。
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "v$VERSION は配信済み（タグあり）。アップロードをスキップします。"
+          if [ "$MODE" = submit ]; then
+            if [ "$GITHUB_REF_TYPE" != tag ]; then
+              echo "::error::mode=submit は版のタグ（v${VERSION} など）からだけ走らせられます（いま: ${GITHUB_REF_NAME}）。審査に出すには make tag でタグを打ってください。"
+              exit 1
+            fi
+            # 形・main の履歴にあるか・版と CHANGELOG との一致・連番を確かめる。make tag と同じ確認。
+            ./scripts/version.sh verify "$GITHUB_REF_NAME" HEAD
           else
-            echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "v$VERSION をアップロードします。"
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::mode=upload は main からだけ走らせられます（いま: ${GITHUB_REF_NAME}）。"
+              exit 1
+            fi
+            # タグがある = もう審査に出した版。配信が始まると、Apple はその版の新しいビルドを受け付けない。
+            if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+              echo "::error::v${VERSION} はもう審査に出した版（タグあり）です。bundle/Info.plist の版と CHANGELOG の先頭の見出しを次の版に上げてから走らせてください。"
+              exit 1
+            fi
           fi
+          echo "v$VERSION をアップロードします（mode=${MODE}）。"
 
       - name: 署名の準備（証明書とプロファイルを取り込む）
-        if: steps.version.outputs.release == 'true'
         env:
           MAS_CERT_P12: ${{ secrets.MAS_CERT_P12 }}
           MAS_INSTALLER_CERT_P12: ${{ secrets.MAS_INSTALLER_CERT_P12 }}
@@ -99,7 +116,6 @@ jobs:
 
       - name: 提出用 .pkg を作る
         id: pkg
-        if: steps.version.outputs.release == 'true'
         env:
           MAS_IDENTITY: ${{ secrets.MAS_IDENTITY }}
           MAS_INSTALLER_IDENTITY: ${{ secrets.MAS_INSTALLER_IDENTITY }}
@@ -110,14 +126,13 @@ jobs:
             MAS_IDENTITY="$MAS_IDENTITY" \
             MAS_INSTALLER_IDENTITY="$MAS_INSTALLER_IDENTITY" \
             PROVISION_PROFILE=AppMixer.provisionprofile
-          # ビルド番号は Makefile が導出する。同じ式を書き写すと片方だけずれるので、
+          # ビルド番号は Makefile がいまの時刻から付ける。後続で計算し直すとずれるので、
           # できあがった .app から読み取って後続へ渡す。
           BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" dist/mas/AppMixer.app/Contents/Info.plist)
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "ビルド番号: $BUILD"
 
       - name: App Store Connect へアップロード
-        if: steps.version.outputs.release == 'true'
         env:
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
@@ -143,12 +158,13 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/build.keychain-db" 2>/dev/null || true
           rm -rf ~/.appstoreconnect/private_keys AppMixer.provisionprofile
 
-  # 同じ版がまだ審査中なら取り下げる（審査を取り下げて別のビルドで出し直す
+  # 同じ版がまだ審査中なら取り下げる（同じタグの実行をやり直して、ビルドを出し直す
   # ための経路）。審査中でなければ何もしない。版が編集できない間は、後続の
   # 絵の差し替えもビルドの紐づけも弾かれる。
   withdraw:
     needs: upload
-    if: needs.upload.outputs.release == 'true'
+    # mode=upload（main から）はアップロードだけで終える。
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: release
 
@@ -176,7 +192,7 @@ jobs:
   # 取り込んでいる間）は版が審査に出せる状態ではなく、提出が 409 で落ちる。
   screenshots:
     needs: [upload, withdraw]
-    if: needs.upload.outputs.release == 'true'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
     environment: release
 
@@ -209,10 +225,13 @@ jobs:
   # 高いので、Xcode の要らないここは Linux で待つ。
   submit:
     needs: [upload, withdraw, screenshots]
+    # 審査に出すのは、版のタグ（v*）の実行で次のどちらかのとき。
+    #   - タグの push（ふだんのリリース）。リポジトリ変数 ASC_AUTO_SUBMIT が 'false' なら出さない
+    #   - 手動実行で mode=submit を選んだとき。明示的な指示なので ASC_AUTO_SUBMIT は見ない
     if: >-
-      needs.upload.outputs.release == 'true'
-      && vars.ASC_AUTO_SUBMIT != 'false'
-      && (github.event_name != 'workflow_dispatch' || inputs.submit)
+      startsWith(github.ref, 'refs/tags/v')
+      && ((github.event_name == 'push' && vars.ASC_AUTO_SUBMIT != 'false')
+      || (github.event_name == 'workflow_dispatch' && inputs.mode == 'submit'))
     runs-on: ubuntu-latest
     # upload と同じ API キーを使う。
     environment: release
@@ -266,4 +285,4 @@ jobs:
             --notes-file /tmp/notes.md \
             --notes-en-file /tmp/notes-en.md \
             --release-type "${{ vars.ASC_RELEASE_TYPE || 'AFTER_APPROVAL' }}"
-          echo "審査に出しました。通れば自動で配信され、tag-release がタグを打ちます。"
+          echo "審査に出しました。通れば自動で配信され、tag-release が GitHub Release を作ります。"

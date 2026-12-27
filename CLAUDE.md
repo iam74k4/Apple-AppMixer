@@ -32,6 +32,11 @@ docs: deep-dive comparison of virtual-device vs process-tap
 chore: set up develop branch and git conventions
 ```
 
+### 版とタグ（リポジトリ共通ルール）
+- 版（X.Y.Z）は審査に出すときだけ上げる。main に打つタグ `vX.Y.Z`（`make tag`）がリリースの合図で、連番・1 回だけ・動かさない。main へのマージだけでは何も走らない。
+- **タグは所有者が打つ。頼まれていないのに打たない**（審査に出て、打ち直せないため）。
+- ビルド番号はいまの時刻から自動で付く。決まりは全リポジトリで同じ中身の `scripts/version.sh`（設定は `scripts/version.conf`）が守る。
+
 ## テスト（必須）
 - 挙動を変える変更には **必ず自動テストを付ける**。テストは `Tests/AppMixerTests` に置き、`make test`（= `swift test`）で通す。CI（build.yml）でも同じものを走らせる。
 - HAL（CoreAudio）や NSWorkspace に触る処理は、判断の部分を純粋な関数・注入可能な構造に分けてテストする（例: `ProcessIdentity` は `process`/`parent` クロージャを差し替えられる、`AudioAppEnumerator.group` は `AudioProcessRecord` の配列を受ける、`ProcessTap.render` は手作りのバッファで呼べる）。
@@ -41,5 +46,5 @@ chore: set up develop branch and git conventions
 - `docs/feasibility-study.md` — 基礎検討（技術フィージビリティ）
 - `docs/approach-comparison.md` — 実現方式の詳細比較（方式A vs 方式B）
 - `docs/app-store.md` — Mac App Store での配布とリリース手順
-- `docs/release-flow.md` — リリースフロー（main マージで App Store Connect へ自動アップロード）
+- `docs/release-flow.md` — リリースフロー（main に打つ版のタグで App Store Connect へ自動アップロードして審査へ）
 - `marketing/screenshots/README.md` — App Store のスクリーンショットの作り方と差し替え手順

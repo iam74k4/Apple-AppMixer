@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """App Store Connect API を CI から叩くための小さな道具。
 
-main へマージしたあとの「アップロード → 処理待ち → 審査提出 → 配信確認」を
+版のタグを打ったあとの「アップロード → 処理待ち → 審査提出 → 配信確認」を
 人手を挟まずに進めるために使う。fastlane を丸ごと持ち込むほどの量ではないので、
 必要な 3 つの操作だけを置く。
 
@@ -36,7 +36,7 @@ import jwt
 BASE = "https://api.appstoreconnect.apple.com"
 PLATFORM = "MAC_OS"
 
-# 配信が始まった状態。ここに来たらタグを打ってよい。
+# 配信が始まった状態。ここに来たら GitHub Release を作ってよい。
 # appVersionState では READY_FOR_DISTRIBUTION、旧 appStoreState では READY_FOR_SALE。
 LIVE_STATES = {"READY_FOR_SALE", "READY_FOR_DISTRIBUTION"}
 # 人が App Store Connect で操作しないと先に進まない状態。待っても変わらない。
@@ -175,6 +175,17 @@ def cmd_wait_build(args):
 # --- submit ---------------------------------------------------------------
 
 
+# リジェクトや取り下げのあとなど、版番号を書き換えられる状態。
+EDITABLE_STATES = {
+    "PREPARE_FOR_SUBMISSION",
+    "READY_FOR_REVIEW",
+    "DEVELOPER_REJECTED",
+    "REJECTED",
+    "METADATA_REJECTED",
+    "INVALID_BINARY",
+}
+
+
 def version_state(version):
     """appStoreState は 3.3 で非推奨。新しい appVersionState を先に見る。"""
     attributes = version["attributes"]
@@ -194,6 +205,19 @@ def find_version(app, version_string):
     return found[0] if found else None
 
 
+def find_editable_version(app):
+    """まだ出していない、番号を書き換えられる版を探す。無ければ None。"""
+    versions = api(
+        "GET",
+        f"/v1/apps/{app}/appStoreVersions",
+        params={"filter[platform]": PLATFORM, "limit": 50},
+    )["data"]
+    for version in versions:
+        if version_state(version) in EDITABLE_STATES:
+            return version
+    return None
+
+
 def find_or_create_version(app, version_string, release_type):
     version = find_version(app, version_string)
     if version is not None:
@@ -205,6 +229,28 @@ def find_or_create_version(app, version_string, release_type):
             )
         log(f"既存のバージョン {version_string} を使います（{state}）。")
         return version["id"]
+
+    # リジェクトされた版は、次の番号のタグで出し直す（タグは動かさない）。App Store Connect は
+    # 編集中の版を 1 つしか持てず、新しく作ると失敗するので、残っている版の番号を書き換えて使う。
+    editable = find_editable_version(app)
+    if editable is not None:
+        old = editable["attributes"].get("versionString")
+        log(f"編集中の版 {old}（{version_state(editable)}）を {version_string} に書き換えて使います。")
+        api(
+            "PATCH",
+            f"/v1/appStoreVersions/{editable['id']}",
+            body={
+                "data": {
+                    "type": "appStoreVersions",
+                    "id": editable["id"],
+                    "attributes": {
+                        "versionString": version_string,
+                        "releaseType": release_type,
+                    },
+                }
+            },
+        )
+        return editable["id"]
 
     log(f"バージョン {version_string} を作ります（releaseType={release_type}）。")
     try:
@@ -618,6 +664,11 @@ def cmd_screenshots(args):
 def cmd_state(args):
     version = find_version(app_id(), args.version)
     if version is None:
+        if args.require_live:
+            # タグを打ってから submit ジョブが版を作るまでの間と、リジェクトされて次の番号に
+            # 書き換えた版がこれにあたる。失敗ではなく「まだ配信前」（2）で返す。
+            log(f"バージョン {args.version} は App Store Connect にまだありません。")
+            sys.exit(2)
         die(f"バージョン {args.version} は App Store Connect にありません。")
     state = version_state(version)
     print(state)

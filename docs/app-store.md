@@ -143,11 +143,11 @@ App Store では購入の判定を OS が行うため、独自のライセンス
 ### バージョンを上げる
 
 `bundle/Info.plist` の `CFBundleShortVersionString` を更新します（例 `0.1.0`）。
-Makefile はここからバージョンを読み、`CFBundleVersion`（ビルド番号）はそこから
-機械的に導いて `.app` へ書き込みます。手で増やす必要はありません。
+Makefile はここからバージョンを読みます。`CFBundleVersion`（ビルド番号）は、いまの時刻
+（1970 年からの分）を `.app` へ書き込みます。手で増やす必要はありません。
 
-App Store はビルド番号が**前回より大きい**ことを求めます。同じバージョンで
-出し直すときは `BUILD_NUMBER=<数値>` を渡して上書きしてください。
+App Store はビルド番号が**前回より大きい**ことを求めます。時刻から付けるので、同じ
+バージョンで出し直しても重なりません。
 
 `CHANGELOG.md` の「未リリース」を新しいバージョン見出しに移し、日付を入れます。
 英語のページ用に、`CHANGELOG.en.md` にも同じバージョンの節を英語で書きます。
@@ -155,7 +155,7 @@ App Store はビルド番号が**前回より大きい**ことを求めます。
 
 ### 提出物を作る
 
-`develop` を `main` へマージすると、CI が以下と同じものを作って App Store Connect へ
+`develop` を `main` へマージし、`make tag` で版のタグを打つと、CI が以下と同じものを作って App Store Connect へ
 アップロードし、そのまま審査に出します（`docs/release-flow.md`）。手元で作る場合:
 
 ```bash
@@ -187,13 +187,9 @@ App Privacy（プライバシー情報）は「データを収集しません」
 
 ### 審査を通ったら
 
-配信が始まってから印を付けます。先にタグを打つと、リジェクトされた場合に
-「タグはあるのに世に出ていない」版が残ります。
-
-ここも自動です。tag-release ワークフローが 3 時間おきに App Store Connect を見て、
-配信中になっていればタグ `v<version>` と GitHub Release を作ります
-（`docs/release-flow.md`）。待たずに打ちたいときは Actions タブから手動で
-実行できます。
+タグは審査に出すときに打ってあります。配信が始まると、tag-release ワークフロー（3 時間おきに
+App Store Connect を見る）が、その版のタグに GitHub Release を作ります（`docs/release-flow.md`）。
+待たずに作りたいときは Actions タブから手動で実行できます。
 
 ---
 
