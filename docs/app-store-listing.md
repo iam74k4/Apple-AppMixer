@@ -29,6 +29,11 @@ App Store Connect に貼り付ける文の原本。CI が入れるのは「こ�
 audio,speaker,headphone,balance,ducking,route,device,meeting,call,menubar,quiet,level,music,switcher
 ```
 
+## 価格
+
+無料。1.2.1 の配信が始まる日に合わせて、App Store Connect の「価格および配信状況」で変える
+（価格は版と別に反映される）。名前・スクリーンショット・説明文に価格は書かない。
+
 ## 説明文（日本語）
 
 ```text
