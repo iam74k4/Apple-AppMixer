@@ -1,9 +1,11 @@
 import AppKit
+import StoreKit
 import SwiftUI
 
 struct ContentView: View {
 
     @ObservedObject var model: MixerModel
+    @Environment(\.requestReview) private var requestReview
 
     /// 設定セクションを開いているか。
     @State private var showSettings = false
@@ -63,6 +65,7 @@ struct ContentView: View {
             onChange: { model.panelVisibilityChanged($0) },
             onProbe: { model.panelVisibilityProbe = $0 }
         ))
+        .onChange(of: model.reviewRequests) { requestReview() }
     }
 
     // MARK: - Header
