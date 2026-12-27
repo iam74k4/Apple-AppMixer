@@ -183,7 +183,7 @@ Environment が解決される前に評価される。Environment 側に置く�
 
 ## 毎回のリリース手順
 
-人がやるのは 3 つ。
+人がやるのは 4 つ。
 
 1. **develop で仕上げる**
    - `bundle/Info.plist` の `CFBundleShortVersionString` を上げる
@@ -196,9 +196,12 @@ Environment が解決される前に評価される。Environment 側に置く�
      （英語のページに日本語が出るため）。build.yml が節の有無を確かめて止める。
      App Store Connect で先に書いておいたロケールは上書きしない
    - `make run-sandboxed` でサンドボックス動作を確認する（`docs/app-store.md` 参照）
-2. **PR: develop → main を作り、「Create a merge commit」でマージする。** 版のタグが打たれ、審査に出る。
+2. **掲載文を変えるなら、先に App Store Connect で次の版を作って入れる。** 名前・サブタイトル・
+   キーワード・説明文は CI が触らない。版が無いままマージすると、前の掲載文のまま審査に出る。
+   文は `docs/app-store-listing.md`
+3. **PR: develop → main を作り、「Create a merge commit」でマージする。** 版のタグが打たれ、審査に出る。
    出る版は、PR の `version` のチェックに表示される
-3. **develop の版と CHANGELOG の見出しを次へ上げる**（配信を待たない）
+4. **develop の版と CHANGELOG の見出しを次へ上げる**（配信を待たない）
 
 あとは待つ。審査に通れば配信が始まり、3 時間以内に tag-release.yml が
 GitHub Release を作る。
