@@ -40,7 +40,7 @@ make run IDENTITY=<40桁のハッシュ>
 ```
 
 証明書が 1 枚も無ければ、キーチェーンアクセス → 証明書アシスタント → 証明書を作成
-（名前 `AppMixer Dev`、証明書のタイプ **コード署名**、自己署名ルート）で作れます。
+（名前 `Mixaround Dev`、証明書のタイプ **コード署名**、自己署名ルート）で作れます。
 
 ### 1. まず基準を取る（サンドボックス無し）
 
@@ -48,7 +48,7 @@ make run IDENTITY=<40桁のハッシュ>
 環境の問題なのかが区別できません。先に普通のビルドで動くことを確かめます。
 
 ```bash
-make run IDENTITY="AppMixer Dev"
+make run IDENTITY="Mixaround Dev"
 ```
 
 音楽を再生し、一覧に出たアプリのスライダーを動かして**音量が変わること**を確認します。
@@ -62,8 +62,8 @@ make run IDENTITY="AppMixer Dev"
 **古いビルドを見ながら「動いた」と判断してしまいます。**
 
 ```bash
-osascript -e 'quit app "AppMixer"' 2>/dev/null; killall AppMixer 2>/dev/null; sleep 1
-make run-sandboxed IDENTITY="AppMixer Dev"
+osascript -e 'quit app "Mixaround"' 2>/dev/null; killall Mixaround 2>/dev/null; sleep 1
+make run-sandboxed IDENTITY="Mixaround Dev"
 ```
 
 `App Sandbox: 有効` と出ることを確認してから、**1 とまったく同じ操作**をします。
@@ -99,7 +99,7 @@ ls -ld ~/Library/Containers/com.iam74k4.AppMixer
 実際にサンドボックスが効いているかは、こちらでも確かめられます。
 
 ```bash
-codesign --display --entitlements - dist/AppMixer.app
+codesign --display --entitlements - dist/Mixaround.app
 ```
 
 **ここで落ちるようになったら、App Store には出せません。** 音量調整ができないアプリに
@@ -121,7 +121,7 @@ codesign --display --entitlements - dist/AppMixer.app
 App Store では購入の判定を OS が行うため、独自のライセンス機構は要りません。
 以下はすでに取り除いてあります。
 
-- `Sources/AppMixer/License/` 一式（Ed25519 の検証、キーチェーン、試用期間）
+- `Sources/Mixaround/License/` 一式（Ed25519 の検証、キーチェーン、試用期間）
 - `MixerModel` のゲーティング
 - ライセンスキーの発行ツールと、購入時に動かしていた Worker
 
@@ -163,10 +163,10 @@ make clean
 make mas \
   MAS_IDENTITY="Apple Distribution: <名前> (<TEAMID>)" \
   MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: <名前> (<TEAMID>)" \
-  PROVISION_PROFILE=AppMixer.provisionprofile
+  PROVISION_PROFILE=Mixaround.provisionprofile
 ```
 
-`dist/AppMixer-<version>.pkg` ができます。**Transporter.app** で App Store Connect へ
+`dist/Mixaround-<version>.pkg` ができます。**Transporter.app** で App Store Connect へ
 アップロードします。
 
 公証（notarization）は要りません。Hardened Runtime も使わず、代わりに

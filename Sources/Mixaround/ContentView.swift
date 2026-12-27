@@ -72,7 +72,7 @@ struct ContentView: View {
         HStack(spacing: 8) {
             Image(systemName: "slider.vertical.3")
                 .foregroundStyle(.tint)
-            Text("AppMixer")
+            Text("Mixaround")
                 .font(.headline)
 
             Spacer()
@@ -123,7 +123,7 @@ struct ContentView: View {
                 // 三項演算子で分けたリテラルは String と推論されて訳を引かないため、
                 // LocalizedStringKey と明示する。
                 Text(model.permission == .denied
-                     ? LocalizedStringKey("システム設定で AppMixer を許可してください")
+                     ? LocalizedStringKey("システム設定で Mixaround を許可してください")
                      : LocalizedStringKey("許可すると音量を調整できます"))
                     .font(.caption2).foregroundStyle(.secondary)
             }
@@ -388,7 +388,7 @@ struct ContentView: View {
     }()
 
     private func openIssues() {
-        guard let url = URL(string: "https://github.com/iam74k4/Apple-AppMixer/issues") else {
+        guard let url = URL(string: "https://github.com/iam74k4/Apple-Mixaround/issues") else {
             return
         }
         NSWorkspace.shared.open(url)

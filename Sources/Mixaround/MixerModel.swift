@@ -117,10 +117,12 @@ final class MixerModel: ObservableObject {
     /// 「下げる音量」の保存の予約。理由は pendingSaves と同じ。
     private var duckLevelSaveWork: DispatchWorkItem?
 
-    private static let duckingEnabledKey = "appmixer.ducking.enabled"
-    private static let duckLevelKey = "appmixer.ducking.level"
-    private static let duckMicKey = "appmixer.ducking.microphone"
-    private static let requestedPermissionKey = "appmixer.permission.requested"
+    // 保存のキーは、前の名前（AppMixer）のまま変えない。変えると、使っている人の設定が消える。
+    static let settingKeyPrefix = "appmixer.setting."
+    static let duckingEnabledKey = "appmixer.ducking.enabled"
+    static let duckLevelKey = "appmixer.ducking.level"
+    static let duckMicKey = "appmixer.ducking.microphone"
+    static let requestedPermissionKey = "appmixer.permission.requested"
 
     /// 一度でも許可を求めたか。求める前に勝手にダイアログを出さないための印。
     private var hasRequestedPermission: Bool {
@@ -728,7 +730,7 @@ final class MixerModel: ObservableObject {
 
         // 絞るために張ったタップを解放する。ダッキングはポップオーバーを
         // 閉じていても動くため、ここで片付けないと通話が終わったあとも
-        // 全アプリの音声が AppMixer 経由のまま残り続ける。
+        // 全アプリの音声が Mixaround 経由のまま残り続ける。
         if !active { controller.releaseMeteringOnlyTaps() }
     }
 
@@ -1027,7 +1029,7 @@ final class MixerModel: ObservableObject {
     }
 
     private func storageKey(for app: AudioApp) -> String? {
-        app.storageKey.map { "appmixer.setting.\($0)" }
+        app.storageKey.map { Self.settingKeyPrefix + $0 }
     }
 
     /// いまそのアプリの音が出ているデバイスの UID。
@@ -1111,7 +1113,7 @@ final class MixerModel: ObservableObject {
         guard let key = storageKey(for: app) else { return }
         let loaded = loadStored(for: app)
         // 理解できない保存内容には触れない。ここで書くと、新しい版の
-        // AppMixer が残した設定を古い版が黙って削ってしまう。
+        // Mixaround が残した設定を古い版が黙って削ってしまう。
         guard !loaded.isForeign else { return }
 
         let state = controller.state(forID: app.id)

@@ -3,6 +3,7 @@
 #
 #   marketing/screenshots/render.sh            全部（日本語・英語）
 #   marketing/screenshots/render.sh 01-per-app-volume ja
+#   marketing/screenshots/render.sh readme     README の画面画像（docs/images/screen.png）
 #
 # 出力: marketing/screenshots/build/<lang>/<id>.png（2880×1800、アルファ無し）
 # ファイル名の番号順が App Store での並び順。
@@ -21,11 +22,22 @@ fi
 
 mkdir -p build
 swift export_assets.swift build/assets
-cp "$ROOT/bundle/icon/AppIcon.iconset/icon_512x512@2x.png" build/assets/icons/appmixer.png
+cp "$ROOT/bundle/icon/AppIcon.iconset/icon_512x512@2x.png" build/assets/icons/mixaround.png
 
 # フッターに出る版はアプリと同じく Info.plist から取る。
 version="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$ROOT/bundle/Info.plist")"
 echo "window.META = { version: \"$version\" };" > build/meta.js
+
+if [ "${1:-}" = readme ]; then
+  out="$ROOT/docs/images/screen.png"
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars \
+    --force-device-scale-factor=2 --window-size=800,500 \
+    --virtual-time-budget=4000 --default-background-color=222226ff \
+    --screenshot="$out" \
+    "file://$PWD/index.html?mode=readme&lang=ja" >/dev/null 2>&1
+  echo "docs/images/screen.png"
+  exit 0
+fi
 
 if [ $# -ge 1 ]; then
   ids="$1"

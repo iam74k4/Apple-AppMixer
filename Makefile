@@ -1,4 +1,4 @@
-# AppMixer — SwiftPM の実行ファイルから動く .app を組み立てる。
+# Mixaround — SwiftPM の実行ファイルから動く .app を組み立てる。
 #
 # Xcode プロジェクトは不要。macOS 14.4+ / Swift 5.9+ で:
 #
@@ -22,12 +22,12 @@
 #     make run-sandboxed          サンドボックスを有効にして起動（動作確認用）
 #     make mas     MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" \
 #                  MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" \
-#                  PROVISION_PROFILE=AppMixer.provisionprofile
+#                  PROVISION_PROFILE=Mixaround.provisionprofile
 #
 # TCC（システム音声録音）の許可とログイン項目の登録は「署名 ID」に紐づく。
 # ad-hoc 署名（IDENTITY=-）だと再ビルドの度に ID が変わり、毎回聞き直される。
 
-APP_NAME  := AppMixer
+APP_NAME  := Mixaround
 CONFIG    := release
 BUILD_DIR := .build/$(CONFIG)
 DIST      := dist
@@ -73,7 +73,7 @@ all: sign
 version:
 	@./scripts/version.sh show
 
-# 版が読めないまま進むと、名前が AppMixer-.pkg の提出物ができてしまう。
+# 版が読めないまま進むと、名前が Mixaround-.pkg の提出物ができてしまう。
 # CHANGELOG とずれていれば、App Store のリリースノートが別の版のものになる。
 check-version:
 	@if [ -z "$(VERSION)" ]; then \
@@ -101,7 +101,7 @@ build:
 	swift build -c $(CONFIG)
 
 # 自動テスト。HAL に触らない純粋な判断（一覧の組み立て、本体アプリの解決、
-# ゲインとバランス、保存形式）を Tests/AppMixerTests で試す。
+# ゲインとバランス、保存形式）を Tests/MixaroundTests で試す。
 test:
 	swift test
 	python3 -m unittest discover -s scripts -p 'test_*.py'
@@ -145,7 +145,7 @@ run: sign
 # サンドボックスを有効にして起動する。App Store 版が成立するかを見るための的。
 # Process Tap と集約デバイスの生成がここで通らなければ、App Store には出せない。
 #
-#   make run-sandboxed IDENTITY="AppMixer Dev"
+#   make run-sandboxed IDENTITY="Mixaround Dev"
 #   log stream --predicate 'subsystem == "com.iam74k4.AppMixer"'
 run-sandboxed: bundle
 	@codesign --force --sign "$(IDENTITY)" \
@@ -161,7 +161,7 @@ check-mas:
 		echo "error: App Store 用の署名 ID が要ります。"; \
 		echo '       make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" \'; \
 		echo '                MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" \'; \
-		echo '                PROVISION_PROFILE=AppMixer.provisionprofile'; exit 1; \
+		echo '                PROVISION_PROFILE=Mixaround.provisionprofile'; exit 1; \
 	fi
 	@if [ -z "$(PROVISION_PROFILE)" ] || [ ! -f "$(PROVISION_PROFILE)" ]; then \
 		echo "error: プロビジョニングプロファイルが要ります（PROVISION_PROFILE）。"; \

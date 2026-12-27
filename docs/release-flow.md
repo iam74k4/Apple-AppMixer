@@ -146,7 +146,7 @@ base64 化はローカルで:
 
 ```bash
 base64 -i distribution.p12 | pbcopy         # Secret に貼り付け
-base64 -i AppMixer.provisionprofile | pbcopy
+base64 -i Mixaround.provisionprofile | pbcopy
 ```
 
 ### 4. 振る舞いを変えたいとき（Variables、任意）
@@ -283,7 +283,7 @@ Webhook を使えば 3 時間おきの巡回は要らなくなるが、受け口
 - **fastlane**（GitHub の macOS ランナーに同梱）:
 
   ```bash
-  fastlane deliver --pkg "dist/AppMixer-<version>.pkg" --platform osx \
+  fastlane deliver --pkg "dist/Mixaround-<version>.pkg" --platform osx \
     --skip_screenshots --skip_metadata \
     --api_key_path asc_key.json
   ```

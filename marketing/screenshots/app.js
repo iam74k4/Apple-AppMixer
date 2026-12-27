@@ -14,7 +14,7 @@
   /** { ja, en } の値をいまの言語で取り出す。それ以外はそのまま。 */
   const t = (v) => (v && typeof v === "object" && ("ja" in v || "en" in v) ? v[lang] : v);
 
-  // AppMixer 自身の文言。bundle/<言語>.lproj/Localizable.strings と同じにする。
+  // Mixaround 自身の文言。bundle/<言語>.lproj/Localizable.strings と同じにする。
   const UI = {
     ja: {
       all: "すべて",
@@ -187,7 +187,7 @@
   function popover(p, z) {
     const header = h("div", { class: "hstack header" },
       h("span", { style: { color: "var(--accent)", display: "flex" } }, sym("slider.vertical.3", 13)),
-      h("span", { class: "title", text: "AppMixer" }),
+      h("span", { class: "title", text: "Mixaround" }),
       h("span", { class: "spacer" }),
       h("span", { class: "hstack device" },
         sym("hifispeaker", 12),
@@ -258,15 +258,15 @@
 
   function menubar(z) {
     const clock = lang === "ja" ? "9月29日(月)  9:41" : "Mon Sep 29  9:41 AM";
-    const appmixer = h("span", { class: "item selected" }, sym("slider.vertical.3", 14));
+    const mixaround = h("span", { class: "item selected" }, sym("slider.vertical.3", 14));
     const bar = h("div", { class: "menubar", style: { "--z": z } },
-      appmixer,
+      mixaround,
       h("span", { class: "item" }, sym("battery.75percent", 13)),
       h("span", { class: "item" }, sym("wifi", 13)),
       h("span", { class: "item" }, sym("switch.2", 13)),
       h("span", { class: "item", text: clock }),
     );
-    return { bar, appmixer };
+    return { bar, mixaround };
   }
 
   // ─── 背景 ─────────────────────────────────────────────────
@@ -321,7 +321,7 @@
     const z = shot.z;
     canvas.append(wallpaper());
 
-    const { bar, appmixer } = menubar(z);
+    const { bar, mixaround } = menubar(z);
     canvas.append(bar);
 
     const pop = popover(shot.popover, z);
@@ -332,7 +332,7 @@
     canvas.append(text);
 
     // メニューバーのアイコンの真下に開く（画面の右端に収まるよう押し戻す）。
-    const item = appmixer.getBoundingClientRect();
+    const item = mixaround.getBoundingClientRect();
     const width = pop.getBoundingClientRect().width;
     const margin = 56;
     const left = Math.min(item.left - 8 * z, 1440 - margin - width);
@@ -389,7 +389,7 @@
     canvas.append(wallpaper());
 
     const head = h("div", { class: "center-copy" },
-      h("div", { class: "brand" }, icon("appmixer"), h("span", { class: "name", text: "AppMixer" })),
+      h("div", { class: "brand" }, icon("mixaround"), h("span", { class: "name", text: "Mixaround" })),
       h("div", { class: "headline", style: { fontSize: lang === "ja" ? "54px" : "58px" }, text: copy.headline }),
     );
     canvas.append(head);
@@ -422,6 +422,18 @@
     });
   }
 
+  /** README の画面画像（800×500）。全リポジトリ共通の地に、ポップオーバーだけを置く。 */
+  function layoutReadme() {
+    document.body.style.background = "#222226";
+    const pop = popover(window.SHOTS[0].popover, 1.35);
+    pop.style.position = "absolute";
+    canvas.append(pop);
+    const { width, height } = pop.getBoundingClientRect();
+    pop.style.left = `${(800 - width) / 2 / 1.35}px`;
+    pop.style.top = `${(500 - height) / 2 / 1.35}px`;
+  }
+
   // 画像とフォントの読み込みは、render.sh が Chrome に渡す --virtual-time-budget で待つ。
-  ({ side: layoutSide, compare: layoutCompare, grid: layoutGrid })[shot.layout]();
+  if (params.get("mode") === "readme") layoutReadme();
+  else ({ side: layoutSide, compare: layoutCompare, grid: layoutGrid })[shot.layout]();
 })();

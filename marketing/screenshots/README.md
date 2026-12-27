@@ -8,6 +8,7 @@ make screenshots
 # または
 marketing/screenshots/render.sh                      # 全部
 marketing/screenshots/render.sh 02-auto-ducking ja   # 1 枚だけ
+marketing/screenshots/render.sh readme               # README の画面画像
 ```
 
 `marketing/screenshots/build/<ja|en>/*.png` に 2880×1800（16:10、アルファ無し）で出る。
@@ -46,7 +47,7 @@ macOS の壁紙は使っていない。
   65.5pt（メーターとバランスのつまみの箱が 10pt）
 - 状態の決まり（並び順、コントロールが見える条件、メーターの長さ、ダッキング中の表示）
   は `shots.js` の先頭に書いた。状態を足すときは、アプリが実際にそう表示するかを確かめる
-- 言語ごとに、その言語の Mac で実際に出る表示にする。AppMixer 自身の文言は
+- 言語ごとに、その言語の Mac で実際に出る表示にする。Mixaround 自身の文言は
   `bundle/<言語>.lproj/Localizable.strings` と同じもの（`app.js` の `UI`）、
   アプリ名とデバイス名は macOS が返す名前（英語の Mac では「ミュージック」ではなく
   「Music」、「MacBook Air のスピーカー」ではなく「MacBook Air Speakers」）

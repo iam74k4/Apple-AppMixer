@@ -11,8 +11,16 @@ struct AudioDevice: Identifiable, Equatable {
 
 enum AudioDeviceEnumerator {
 
+    /// 自前のプライベート集約デバイスに付ける名前の頭。作る側（ProcessTap）と
+    /// 除く側（下の outputDevices）がずれると、出力先の選択肢に自分のデバイスが並ぶ。
+    static let ownAggregateNamePrefix = "Mixaround-"
+
+    static func isOwnAggregate(name: String) -> Bool {
+        name.hasPrefix(ownAggregateNamePrefix)
+    }
+
     /// 出力可能なデバイスを列挙する。
-    /// AppMixer 自身が作ったプライベート集約デバイスは除外する。
+    /// Mixaround 自身が作ったプライベート集約デバイスは除外する。
     static func outputDevices() -> [AudioDevice] {
         let deviceIDs = CoreAudioObject.readArray(.system, selector: kAudioHardwarePropertyDevices)
         var devices: [AudioDevice] = []
@@ -22,7 +30,7 @@ enum AudioDeviceEnumerator {
             guard let uid = CoreAudioObject.deviceUID(deviceID),
                   let name = CoreAudioObject.deviceName(deviceID) else { continue }
             // 自前の集約デバイスは選択肢に出さない。
-            guard !name.hasPrefix("AppMixer-") else { continue }
+            guard !isOwnAggregate(name: name) else { continue }
             devices.append(AudioDevice(id: deviceID, uid: uid, name: name))
         }
 

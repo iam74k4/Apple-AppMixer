@@ -135,7 +135,7 @@ for (key, path) in apps {
     // エイリアスの矢印が付いたアイコンが返る。実体を辿ってから取る。
     let resolved = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
     let icon = NSWorkspace.shared.icon(forFile: resolved)
-    // AppMixer の画面はダークモードで見せるので、アイコンも暗い外観で描く。
+    // Mixaround の画面はダークモードで見せるので、アイコンも暗い外観で描く。
     // （macOS 26 ではアイコンの外観はシステム設定の「アイコンのスタイル」に従う）
     var rep: NSBitmapImageRep!
     NSAppearance(named: .darkAqua)!.performAsCurrentDrawingAppearance {
