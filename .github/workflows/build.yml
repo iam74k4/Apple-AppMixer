@@ -28,9 +28,10 @@ jobs:
     # 並行性チェックの厳格化で突然赤くなるため、明示的に固定して、
     # 上げるときは意図的な PR で上げる。
     runs-on: macos-15
+    timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # 失敗したときに、どのツールチェーンで起きたのかを追えるようにする。
       - name: ツールチェーンを表示

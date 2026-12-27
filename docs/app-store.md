@@ -155,7 +155,7 @@ App Store はビルド番号が**前回より大きい**ことを求めます。
 
 ### 提出物を作る
 
-`develop` を `main` へマージし、`make tag` で版のタグを打つと、CI が以下と同じものを作って App Store Connect へ
+`develop` を `main` へマージすると、CI が版のタグを打ち、以下と同じものを作って App Store Connect へ
 アップロードし、そのまま審査に出します（`docs/release-flow.md`）。手元で作る場合:
 
 ```bash

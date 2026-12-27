@@ -33,8 +33,8 @@ chore: set up develop branch and git conventions
 ```
 
 ### 版とタグ（リポジトリ共通ルール）
-- 版（X.Y.Z）は審査に出すときだけ上げる。main に打つタグ `vX.Y.Z`（`make tag`）がリリースの合図で、連番・1 回だけ・動かさない。main へのマージだけでは何も走らない。
-- **タグは所有者が打つ。頼まれていないのに打たない**（審査に出て、打ち直せないため）。
+- 版（X.Y.Z）は審査に出すときだけ上げる。develop → main の PR をマージすると、タグ `vX.Y.Z` が打たれて審査に出る（`auto-release.yml`）。タグは連番・1 回だけ・動かさない。
+- **main へのマージと `make tag` は所有者がする。頼まれていないのにしない**（審査に出て、取り消せないため）。
 - ビルド番号はいまの時刻から自動で付く。決まりは全リポジトリで同じ中身の `scripts/version.sh`（設定は `scripts/version.conf`）が守る。
 
 ## テスト（必須）
@@ -46,5 +46,5 @@ chore: set up develop branch and git conventions
 - `docs/feasibility-study.md` — 基礎検討（技術フィージビリティ）
 - `docs/approach-comparison.md` — 実現方式の詳細比較（方式A vs 方式B）
 - `docs/app-store.md` — Mac App Store での配布とリリース手順
-- `docs/release-flow.md` — リリースフロー（main に打つ版のタグで App Store Connect へ自動アップロードして審査へ）
+- `docs/release-flow.md` — リリースフロー（main へのマージで App Store Connect へ自動アップロードして審査へ）
 - `marketing/screenshots/README.md` — App Store のスクリーンショットの作り方と差し替え手順

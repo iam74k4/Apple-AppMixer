@@ -6,11 +6,11 @@ name: tag-release
 # （READY_FOR_SALE）になっていたら作る。審査の所要時間は読めないので、
 # 「終わったら人が実行する」ではなく「終わったのを見つけたら勝手に作る」形にする。
 #
-# タグはここでは打たない。審査に出すときに make tag で打つ（docs/release-flow.md）。
+# タグはここでは打たない。main へのマージで auto-release.yml が打つ（docs/release-flow.md）。
 #
-# 注意: cron はこのリポジトリの既定ブランチ（main）にあるファイルで動く。
-# このワークフローを直したら main に入るまで反映されない（develop へマージ
-# しただけでは、次のリリースで main に入るまで古い定義のまま動く）。
+# 注意: cron はこのリポジトリの既定ブランチ（develop）で動く。App Store Connect の鍵を持つ
+# Environment は main だけを許すので、develop では何も見ずに、main の実行を始める（relay ジョブ）。
+# 配信を見るのは main にあるファイル。直したら、main に入るまで反映されない。
 
 on:
   schedule:
@@ -28,15 +28,32 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
   ASC_BUNDLE_ID: com.iam74k4.AppMixer
 
 jobs:
-  release:
+  relay:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: main の実行を始める
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FORCE: ${{ inputs.force || false }}
+        run: gh workflow run tag-release.yml --ref main -f force="$FORCE"
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
     # 配信状況の確認に release.yml と同じ API キーを使う。
     #
     # 注意: この Environment に「Required reviewers」を付けると、3 時間おきの
@@ -46,7 +63,7 @@ jobs:
     environment: release
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # 見るのは常に main の中身。手動実行を別のブランチから掛けても
           # 判定がぶれないよう明示する。
@@ -75,7 +92,7 @@ jobs:
             echo "Release の無いタグ: $TAGS。配信状況を確認します。"
           fi
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.check.outputs.tags != '' && !inputs.force
         with:
           python-version: "3.12"
