@@ -1,8 +1,8 @@
 # リリースフロー
 
-`develop` を `main` へマージすると、そこから先は自動で進む。ビルド、署名、
-App Store Connect へのアップロード、審査への提出、配信後のタグ打ちまで、
-人が押すボタンは無い。App Store 提出そのものの背景（サンドボックス、審査メモ、
+main に版のタグ（`vX.Y.Z`）を打つと、そこから先は自動で進む。ビルド、署名、
+App Store Connect へのアップロード、審査への提出、配信後の GitHub Release まで、
+人が押すボタンは無い。main へのマージだけでは何も走らない。App Store 提出そのものの背景（サンドボックス、審査メモ、
 失うもの）は `docs/app-store.md` を参照。
 
 ---
@@ -13,9 +13,13 @@ App Store Connect へのアップロード、審査への提出、配信後の�
 develop で開発
    │  バージョンを上げ、CHANGELOG を整える
    ▼
-PR: develop → main ─ マージ ─▶ release.yml
+PR: develop → main ─ マージ（ここでは何も走らない）
+   │  make tag（main の先頭に v<version>）
+   ▼
+版のタグ ─ push ───────────────▶ release.yml
                                   │
                                   ├─ upload (macOS)
+                                  │    版・CHANGELOG・連番を確かめ、
                                   │    make mas で .pkg を作り、
                                   │    App Store Connect へ送る
                                   │
@@ -37,35 +41,48 @@ PR: develop → main ─ マージ ─▶ release.yml
                                   ▼
                             tag-release.yml（3 時間おき）
                                配信中を見つけたら
-                               タグ v<version> と GitHub Release を作る
+                               その版のタグに GitHub Release を作る
 ```
 
 | 誰が | 何を |
 |---|---|
-| 自動（release.yml / upload） | ビルド、署名、.pkg 作成、アップロード |
+| 自動（release.yml / upload） | 版・CHANGELOG・連番の確認、ビルド、署名、.pkg 作成、アップロード |
 | 自動（release.yml / withdraw） | 同じ版が審査中なら取り下げる（出し直し） |
 | 自動（release.yml / screenshots） | 製品ページのスクリーンショットを作り直して差し替え |
 | 自動（release.yml / submit） | 処理待ち、バージョン作成、リリースノート、**審査への提出** |
-| 自動（tag-release.yml） | 配信を検知してタグと GitHub Release を作成 |
-| 人 | バージョンを上げる、CHANGELOG を書く、リジェクトされたときの対応 |
+| 自動（tag-release.yml） | 配信を検知して GitHub Release を作成 |
+| 人 | バージョンを上げる、CHANGELOG を書く、**タグを打つ（`make tag`）**、リジェクトされたときの対応 |
 
-タグを最後に打つのは `docs/app-store.md` の方針どおり。リジェクトされた場合に
-「タグはあるのに世に出ていない」版を残さないため。
+タグは審査に出した版、GitHub Release は世に出た版。リジェクトされた版は、タグだけがあって
+Release の無い版として残る。
+
+### 版とビルド番号の決まり（全リポジトリ共通）
+
+- 版（X.Y.Z）は審査に出すときだけ上げる。1 つの版に付けるタグは 1 つで、打ち直さず、動かさない
+- タグは連番。`v1.2.3` の次は `v1.2.4`・`v1.3.0`・`v2.0.0` のどれか
+- ビルド番号は、いまの時刻（1970 年からの分）から自動で付く。CI でも手元でも同じ式なので、
+  後から作ったほうが必ず大きい。版を上げても番号は戻さない
+- 審査に出したら（タグを打ったら）、配信を待たずに develop の版を次へ上げる
+
+この決まりは `scripts/version.sh`（全リポジトリで同じ中身。原本は Tool-AgentConfig の
+`templates/version.sh`）が守る。このリポジトリの設定は `scripts/version.conf`。
 
 ### 同じ版を出し直す
 
-審査中の版を取り下げて別のビルドで出したいときは、`bundle/Info.plist` の
-`CFBundleVersion` を導出値（1.1.0 なら 10100）より大きく書いて（例 10101）
-`main` へマージする。release.yml の `withdraw` ジョブが審査中の提出を取り下げ、
-新しいビルドで絵の差し替えと提出をやり直す。
+中身を変えずにビルドだけ出し直すときは、release.yml のその版のタグの実行を
+**Re-run all jobs** で走らせ直す。番号は時刻から付くので重ならない。審査中なら
+`withdraw` ジョブが提出を取り下げ、新しいビルドで絵の差し替えと提出をやり直す。
+中身を変えるときは、版を上げて新しいタグで出す（下の「リジェクトされたら」）。
 
 ### 二重に出さないための歯止め
 
-- `main` のバージョンに対応するタグが既にあれば、release.yml は何もしない。
-  リリース後にドキュメント修正だけを main へ入れても、二重アップロードは起きない。
+- main へのマージだけでは release.yml は走らない。リリース後にドキュメント修正だけを
+  main へ入れても、二重アップロードは起きない。
+- 連番でないタグ、版や CHANGELOG と合わないタグ、main の履歴に無いコミットのタグは、
+  `make tag` でも release.yml の最初でも止まる。
 - 同じバージョンが App Store Connect で既に配信中なら、submit ジョブは
   「バージョンを上げてください」と言って止まる。
-- tag-release.yml はタグが既にあれば即座に終わる。
+- tag-release.yml は、Release の無いタグが無ければ即座に終わる。
 
 ---
 
@@ -97,16 +114,23 @@ App Store Connect → **ユーザとアクセス** → **統合**（Integrations
 ### 3. Environment（`release`）の Secrets に入れる
 
 リポジトリ Secrets ではなく **Environment Secrets** に置く。App Store へ提出できる
-鍵なので、読める範囲を main を通ったコードだけに絞るため。
+鍵なので、読める範囲を main を通ったコードと版のタグだけに絞るため。
 
 1. Settings → **Environments** → New environment → 名前は `release`
-2. **Deployment branches and tags** を `Selected branches and tags` にし、`main`
-   だけを許可する。これで他のブランチからは鍵が解決されず、workflow_dispatch でも
-   走らせられない
-3. **Environment secrets** → Add secret で下の表を登録する
+2. **先にタグを守る。** Settings → Rules → Rulesets → New tag ruleset を 2 つ作る
+   （どちらも Target tags は `v*`、Enforcement status は Active）
+   - 1 つ目: **Restrict updates**・**Restrict deletions**・**Block force pushes** をオン、
+     Bypass list は**空**（打ったタグの付け替えと削除を、誰にもさせない）
+   - 2 つ目: **Restrict creations** をオン、Bypass list に **Repository admin** だけ
+     （審査に出すタグを、所有者しか打てないようにする）
+3. **Deployment branches and tags** を `Selected branches and tags` にし、ブランチの `main`
+   と**タグの `v*`** だけを許可する。これで他のブランチからは鍵が解決されず、
+   workflow_dispatch でも走らせられない。タグは作業ブランチのコミットにも打てるので、
+   2 を済ませてから足す
+4. **Environment secrets** → Add secret で下の表を登録する
 
 **Required reviewers は付けないこと。** `tag-release.yml` は 3 時間おきの cron で
-動き、その大半は「タグが既にある」で即座に終わる。承認を必須にすると、その
+動き、その大半は「Release の無いタグは無い」で即座に終わる。承認を必須にすると、その
 すべてが承認待ちで止まる。
 
 | Secret 名 | 中身 |
@@ -145,7 +169,7 @@ Environment が解決される前に評価される。Environment 側に置く�
 
 `ASC_RELEASE_TYPE=MANUAL` にした場合、審査通過後に App Store Connect で
 「このバージョンをリリース」を押すまで配信は始まらない。tag-release.yml は
-配信が始まるまでタグを打たないので、押し忘れるとタグも付かない。
+配信が始まるまで GitHub Release を作らないので、押し忘れると Release もできない。
 
 ### 5. App Store Connect（Web）でしかできない初回設定
 
@@ -155,19 +179,18 @@ Environment が解決される前に評価される。Environment 側に置く�
 
 ここが済んでいないと、submit ジョブはバージョンを作れずに止まる。
 
-設定できたら、main へマージする前に Actions タブ → release → **Run workflow** で
-疎通確認ができる。「審査に出すところまでやる」のチェックを外せば、アップロードだけ
-試せる。
+設定できたら、タグを打つ前に Actions タブ → release → **Run workflow**（main・`mode=upload`）で
+疎通確認ができる。アップロードだけで、審査には出ない。
 
 ---
 
 ## 毎回のリリース手順
 
-人がやるのは 2 つだけ。
+人がやるのは 4 つ。
 
 1. **develop で仕上げる**
    - `bundle/Info.plist` の `CFBundleShortVersionString` を上げる
-     （ビルド番号は Makefile が導出するので触らない）
+     （ビルド番号は Makefile が時刻から付けるので触らない）
    - `CHANGELOG.md` の「未リリース」を新しいバージョン見出しに移し、日付を入れる。
      **この節がそのまま App Store のリリースノートと GitHub Release の本文になる**
    - 英語のページのリリースノートは、`CHANGELOG.en.md` に同じバージョンの節を
@@ -177,16 +200,23 @@ Environment が解決される前に評価される。Environment 側に置く�
      App Store Connect で先に書いておいたロケールは上書きしない
    - `make run-sandboxed` でサンドボックス動作を確認する（`docs/app-store.md` 参照）
 2. **PR: develop → main を作ってマージする**
+3. **`make check-tag` で確かめ、`make tag` を打つ**（見るのは origin/main の先頭なので、develop にいるまま打てる）。
+   ここで審査に出る
+4. **develop の版と CHANGELOG の見出しを次へ上げる**（配信を待たない）
 
 あとは待つ。審査に通れば配信が始まり、3 時間以内に tag-release.yml が
-`v<version>` のタグと GitHub Release を作る。
+GitHub Release を作る。
 
 ### リジェクトされたら
 
-自動では何も起きない（`DEVELOPER_REJECTED` などの状態で止まり、tag-release.yml は
-タグを打たない）。直したうえで、パッチバージョンを上げて develop → main を
-やり直すのが素直。App Store Connect で直接返答して解決した場合は、配信が始まれば
-tag-release.yml がタグを打つので、こちらで何かする必要はない。
+自動では何も起きない（`DEVELOPER_REJECTED` などの状態で止まる。タグは残り、GitHub Release は
+作られない）。
+
+- **アプリを直す必要があるとき:** パッチバージョンを上げて、新しいタグで出し直す（`v1.3.0` が
+  通らなければ `v1.3.1`）。前のタグは動かさない。submit ジョブが、リジェクトされた版の番号を
+  書き換えて使い回す。審査中のまま出し直したいときは、先に App Store Connect で取り下げる
+- **App Store Connect で直接返答して解決したとき:** 版もタグも変えない。配信が始まれば
+  tag-release.yml が GitHub Release を作るので、こちらで何かする必要はない
 
 ---
 
@@ -209,6 +239,11 @@ fastlane を持ち込むと metadata ディレクトリ一式をリポジトリ�
 審査への提出は 3 手に分かれている（入れ物を作る → バージョンを入れる →
 `submitted=true` にする）。最後の一手を忘れると「作ったのに出ていない」状態になるので、
 手で API を叩くときは注意する。
+
+### `scripts/version.sh`
+
+版を読む・確かめる、タグを打つ、ビルド番号を出す道具。`make version`・`make check-version`・
+`make check-tag`・`make tag`、build.yml、release.yml が、すべてこれを通る。
 
 ### `scripts/changelog-section.sh`
 
@@ -265,10 +300,11 @@ submit 以降はそのまま使える。
 
 ## 関連ファイル
 
-- `.github/workflows/release.yml` — main マージでアップロードし、審査に出す
-- `.github/workflows/tag-release.yml` — 配信を検知してタグと GitHub Release を作る
+- `.github/workflows/release.yml` — 版のタグでアップロードし、審査に出す
+- `.github/workflows/tag-release.yml` — 配信を検知して GitHub Release を作る
 - `.github/workflows/build.yml` — 通常のビルド確認 CI（PR だけ。マージの後の push では走らない）
 - `scripts/asc.py` — App Store Connect API を叩く道具
+- `scripts/version.sh` / `scripts/version.conf` — 版・タグ・ビルド番号の道具と、このリポジトリの設定
 - `scripts/changelog-section.sh` — CHANGELOG から該当バージョンの節を取り出す
 - `Makefile` — `make mas` が提出物を作る本体
 - `docs/app-store.md` — App Store 提出の背景と審査まわり

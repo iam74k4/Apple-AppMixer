@@ -82,6 +82,87 @@ class SetWhatsNewTests(unittest.TestCase):
         self.assertEqual(self.patched, [("/v1/appStoreVersionLocalizations/loc-ja", JA)])
 
 
+class FindOrCreateVersionTests(unittest.TestCase):
+    """api() を差し替えて、版を作るか、残っている版の番号を書き換えるかを見る。"""
+
+    def setUp(self):
+        self.calls = []
+        self.versions = []
+        self.original_api = asc.api
+        self.original_log = asc.log
+        asc.log = lambda message: None
+
+        def fake_api(method, path, body=None, params=None):
+            if method == "GET":
+                wanted = (params or {}).get("filter[versionString]")
+                return {
+                    "data": [
+                        v
+                        for v in self.versions
+                        if wanted is None or v["attributes"]["versionString"] == wanted
+                    ]
+                }
+            self.calls.append((method, path, body["data"]["attributes"]))
+            return {"data": {"id": "new"}}
+
+        asc.api = fake_api
+
+    def tearDown(self):
+        asc.api = self.original_api
+        asc.log = self.original_log
+
+    def add(self, identifier, version, state):
+        self.versions.append(
+            {"id": identifier, "attributes": {"versionString": version, "appVersionState": state}}
+        )
+
+    def test_creates_when_nothing_is_open(self):
+        self.add("old", "1.2.0", "READY_FOR_DISTRIBUTION")
+        self.assertEqual(asc.find_or_create_version("app", "1.3.0", "AFTER_APPROVAL"), "new")
+        self.assertEqual([c[0] for c in self.calls], ["POST"])
+
+    def test_rejected_version_is_renumbered(self):
+        self.add("old", "1.2.0", "READY_FOR_DISTRIBUTION")
+        self.add("rejected", "1.3.0", "REJECTED")
+        self.assertEqual(asc.find_or_create_version("app", "1.3.1", "MANUAL"), "rejected")
+        self.assertEqual(
+            self.calls,
+            [
+                (
+                    "PATCH",
+                    "/v1/appStoreVersions/rejected",
+                    {"versionString": "1.3.1", "releaseType": "MANUAL"},
+                )
+            ],
+        )
+
+    def test_version_in_review_is_not_renumbered(self):
+        self.add("reviewing", "1.3.0", "IN_REVIEW")
+        asc.find_or_create_version("app", "1.3.1", "AFTER_APPROVAL")
+        self.assertEqual([c[0] for c in self.calls], ["POST"])
+
+    def test_same_version_is_reused(self):
+        self.add("same", "1.3.0", "PREPARE_FOR_SUBMISSION")
+        self.assertEqual(asc.find_or_create_version("app", "1.3.0", "AFTER_APPROVAL"), "same")
+        self.assertEqual(self.calls, [])
+
+
+class StateTests(unittest.TestCase):
+    def setUp(self):
+        self.originals = (asc.app_id, asc.find_version, asc.log)
+        asc.app_id = lambda: "app"
+        asc.log = lambda message: None
+        asc.find_version = lambda app, version: None
+
+    def tearDown(self):
+        asc.app_id, asc.find_version, asc.log = self.originals
+
+    def test_missing_version_is_not_live_yet(self):
+        with self.assertRaises(SystemExit) as raised:
+            asc.cmd_state(types.SimpleNamespace(version="1.3.0", require_live=True))
+        self.assertEqual(raised.exception.code, 2)
+
+
 class ReadNotesTests(unittest.TestCase):
     def test_missing_path(self):
         self.assertIsNone(asc.read_notes(None))

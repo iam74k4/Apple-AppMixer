@@ -1,13 +1,12 @@
 name: tag-release
 
-# 配信が始まった版に、タグと GitHub Release で印を付ける。
+# 配信が始まった版の GitHub Release を作る（タグ = 審査に出した版、Release = 世に出た版）。
 #
-# 定期的に App Store Connect を見て、main のバージョンが配信中（READY_FOR_SALE）に
-# なっていて、まだタグが無ければ打つ。審査の所要時間は読めないので、
-# 「終わったら人が実行する」ではなく「終わったのを見つけたら勝手に打つ」形にする。
+# 定期的に App Store Connect を見て、タグはあるのに Release がまだ無い版が配信中
+# （READY_FOR_SALE）になっていたら作る。審査の所要時間は読めないので、
+# 「終わったら人が実行する」ではなく「終わったのを見つけたら勝手に作る」形にする。
 #
-# 先にタグを打たないのは docs/app-store.md の方針どおり。リジェクトされた場合に
-# 「タグはあるのに世に出ていない」版を残さないため。
+# タグはここでは打たない。審査に出すときに make tag で打つ（docs/release-flow.md）。
 #
 # 注意: cron はこのリポジトリの既定ブランチ（main）にあるファイルで動く。
 # このワークフローを直したら main に入るまで反映されない（develop へマージ
@@ -21,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "App Store の状態を見ずにタグを打つ"
+        description: "App Store の状態を見ずに、いちばん新しいタグの Release を作る"
         type: boolean
         default: false
 
@@ -36,7 +35,7 @@ env:
   ASC_BUNDLE_ID: com.iam74k4.AppMixer
 
 jobs:
-  tag:
+  release:
     runs-on: ubuntu-latest
     # 配信状況の確認に release.yml と同じ API キーを使う。
     #
@@ -54,69 +53,79 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: 打つべきタグがあるか調べる
+      - name: Release の無いタグがあるか調べる
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # ubuntu には PlistBuddy が無いので、キーの次行の <string> を読む。
-          VERSION=$(grep -A1 '<key>CFBundleShortVersionString</key>' bundle/Info.plist \
-                    | sed -n 's:.*<string>\(.*\)</string>.*:\1:p')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "todo=false" >> "$GITHUB_OUTPUT"
-            echo "v$VERSION のタグは既にあります。何もしません。"
+          # 新しいタグから順に見て、Release のある版に当たったら止める。リジェクトされて次の版で出し直した
+          # タグは Release の無いまま残るが、その次の版の Release ができれば、もう見に行かない。
+          TAGS=""
+          for TAG in $(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              break
+            fi
+            TAGS="$TAGS $TAG"
+          done
+          TAGS=${TAGS# }
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          if [ -z "$TAGS" ]; then
+            echo "Release の無いタグはありません。何もしません。"
           else
-            echo "todo=true" >> "$GITHUB_OUTPUT"
-            echo "v$VERSION のタグがまだありません。配信状況を確認します。"
+            echo "Release の無いタグ: $TAGS。配信状況を確認します。"
           fi
 
       - uses: actions/setup-python@v7
-        if: steps.check.outputs.todo == 'true' && !inputs.force
+        if: steps.check.outputs.tags != '' && !inputs.force
         with:
           python-version: "3.12"
 
       - name: 配信が始まっているか確認する
         id: live
-        if: steps.check.outputs.todo == 'true' && !inputs.force
+        if: steps.check.outputs.tags != '' && !inputs.force
         env:
+          TAGS: ${{ steps.check.outputs.tags }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: |
           pip install --quiet "pyjwt[crypto]"
-          # 配信前なら終了コード 2。審査待ちは失敗ではないので、ここでは落とさない。
-          set +e
-          STATE=$(python3 scripts/asc.py state \
-            --version "${{ steps.check.outputs.version }}" --require-live)
-          CODE=$?
-          set -e
-          echo "state=$STATE"
-          if [ "$CODE" -eq 0 ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          elif [ "$CODE" -eq 2 ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+          LIVE=""
+          for TAG in $TAGS; do
+            # 配信前なら終了コード 2。審査待ちは失敗ではないので、ここでは落とさない。
+            set +e
+            STATE=$(python3 scripts/asc.py state --version "${TAG#v}" --require-live)
+            CODE=$?
+            set -e
+            echo "$TAG: ${STATE:-（版なし）}"
+            if [ "$CODE" -eq 0 ]; then
+              LIVE="$TAG $LIVE"
+            elif [ "$CODE" -ne 2 ]; then
+              exit "$CODE"
+            fi
+          done
+          echo "tags=${LIVE% }" >> "$GITHUB_OUTPUT"
+          if [ -z "$LIVE" ]; then
             echo "まだ配信前です。次の実行でまた見ます。"
-          else
-            exit "$CODE"
           fi
 
-      - name: タグと GitHub Release を作る
-        if: >-
-          steps.check.outputs.todo == 'true'
-          && (inputs.force || steps.live.outputs.ready == 'true')
+      - name: GitHub Release を作る
+        if: steps.live.outputs.tags != '' || (inputs.force && steps.check.outputs.tags != '')
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.check.outputs.version }}
+          LIVE: ${{ steps.live.outputs.tags }}
+          PENDING: ${{ steps.check.outputs.tags }}
         run: |
-          TAG="v$VERSION"
-          # CHANGELOG の該当節をそのままリリースノートにする。
-          ./scripts/changelog-section.sh "$VERSION" > /tmp/notes.md
-          if [ ! -s /tmp/notes.md ]; then
-            echo "warning: CHANGELOG.md に [$VERSION] の節が見つかりません。ノート無しで作ります。"
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "AppMixer $TAG"
-          git push origin "$TAG"
-          gh release create "$TAG" --title "AppMixer $TAG" --notes-file /tmp/notes.md
-          echo "作成: $TAG"
+          # force のときは配信状況を見ていないので、いちばん新しいタグ 1 つだけにする。
+          for TAG in ${LIVE:-${PENDING%% *}}; do
+            VERSION=${TAG#v}
+            # CHANGELOG の該当節をそのままリリースノートにする。main は先に進んでいることがあるので、
+            # タグの時点の CHANGELOG を読む。
+            git show "$TAG:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
+            ./scripts/changelog-section.sh "$VERSION" "$RUNNER_TEMP/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
+            if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+              echo "::warning::CHANGELOG.md に [$VERSION] の節が見つかりません。ノート無しで作ります。"
+            fi
+            gh release create "$TAG" --verify-tag --title "AppMixer $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            echo "作成: $TAG"
+          done

@@ -75,7 +75,7 @@ Chrome で開き、ウインドウを 1440×900 にする。
 
 ## App Store Connect へ差し替える
 
-リリース（`main` へのマージ）のたびに、release.yml の `screenshots` ジョブが
+リリース（版のタグ）のたびに、release.yml の `screenshots` ジョブが
 `make screenshots` で作り直し、`scripts/asc.py screenshots` でその版の日本語・
 英語（全地域）の枠へ入れ替える。手でドラッグする必要は無い。
 

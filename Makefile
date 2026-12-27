@@ -11,6 +11,12 @@
 #   App Store の素材
 #     make screenshots            スクリーンショットを marketing/screenshots/build/ に書き出す
 #
+#   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
+#     make version                いまの版を表示する
+#     make check-version          Info.plist と CHANGELOG の先頭の見出しが同じ版か確かめる
+#     make check-tag              main の先頭にリリースのタグを打てるか確かめるだけ（何も打たない）
+#     make tag                    main の先頭に v<版> を打って push する（App Store の審査に出る）
+#
 #   リリース（Mac App Store）
 #     make clean                  前回の残りを消してから作り直す
 #     make run-sandboxed          サンドボックスを有効にして起動（動作確認用）
@@ -31,17 +37,13 @@ CONTENTS  := $(APP)/Contents
 # Info.plist を唯一の出所にしてバージョンを取り出す。
 VERSION := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" bundle/Info.plist 2>/dev/null)
 
-# CFBundleVersion は「前のリリースより必ず大きい」ことだけが求められる。
-# 手で上げ忘れると、新しい版を入れても OS が古いままだと見なすことがある。
-# 表示用バージョンから機械的に導いて、上げ忘れを起こさないようにする。
-# 例: 0.1.0 -> 100 / 1.2.3 -> 10203
-#
-# 同じ表示用バージョンを出し直す（審査を取り下げて別のビルドを出す）ときは、
-# 導出値では番号が重複して App Store Connect に弾かれる。その場合だけ
-# bundle/Info.plist の CFBundleVersion を導出値より大きく書いておくと、そちらを使う。
-DERIVED_BUILD := $(shell echo "$(VERSION)" | awk -F. '{ printf "%d", ($$1*10000)+($$2*100)+$$3 }')
-PLIST_BUILD   := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" bundle/Info.plist 2>/dev/null)
-BUILD_NUMBER  ?= $(shell echo "$(DERIVED_BUILD) $(PLIST_BUILD)" | awk '{ print ($$2+0 > $$1+0) ? $$2 : $$1 }')
+# CFBundleVersion は「前に送ったものより必ず大きい」ことが求められる。手で上げると上げ忘れ、
+# 版から導くと、同じ版を出し直したとき（リジェクト後など）に番号が重なって App Store Connect に弾かれる。
+# いまの時刻（1970 年からの分）を番号にすれば、手元でも CI でも、後から作ったほうが必ず大きい。
+# := で一度だけ読むのは、1 回の make の途中で分が変わっても番号を変えないため。
+ifeq ($(origin BUILD_NUMBER), undefined)
+BUILD_NUMBER := $(shell ./scripts/version.sh build-number)
+endif
 
 # 開発中の署名。既定は ad-hoc。提出用は下の MAS_IDENTITY を使う。
 IDENTITY ?= -
@@ -60,18 +62,32 @@ BUNDLE_ID := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" bund
 # 提出時だけ使う、組み立て済みのエンタイトルメント。
 MAS_ENTITLEMENTS := $(DIST)/mas/entitlements.plist
 
-.PHONY: all build test bundle icon sign run clean check-version run-sandboxed mas check-mas screenshots
+.PHONY: all build test bundle icon sign run clean version check-version check-tag tag run-sandboxed mas check-mas screenshots
 
 # 署名やアーカイブは同じ .app を触るため、並列に走らせると壊れる。
 .NOTPARALLEL:
 
 all: sign
 
-# バージョンが読めないまま進むと、名前が AppMixer-.pkg の提出物ができてしまう。
+# 版の読み方・タグの打ち方・ビルド番号の付け方は、どのリポジトリでも同じ scripts/version.sh の 1 か所に寄せている。
+version:
+	@./scripts/version.sh show
+
+# 版が読めないまま進むと、名前が AppMixer-.pkg の提出物ができてしまう。
+# CHANGELOG とずれていれば、App Store のリリースノートが別の版のものになる。
 check-version:
 	@if [ -z "$(VERSION)" ]; then \
 		echo "error: bundle/Info.plist から CFBundleShortVersionString を読めません。"; exit 1; \
 	fi
+	@./scripts/version.sh files
+
+# リリースのタグ。見るのは手元のブランチではなく origin/main の先頭なので、develop にいるまま打てる。
+# release.yml も同じスクリプト（verify）を最初に通す。
+check-tag:
+	@./scripts/version.sh check
+
+tag:
+	@./scripts/version.sh tag $(if $(filter 1 YES yes,$(YES)),--yes)
 
 # Process Tap API は macOS 14.4 SDK 以降でしか解決できない（Xcode 15.3+）。
 # 古い SDK だと "cannot find 'CATapDescription' in scope" になるため事前に検査する。

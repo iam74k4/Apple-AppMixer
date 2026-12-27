@@ -62,18 +62,8 @@ jobs:
       # リリースノートは CHANGELOG の節をそのまま使うため、ここでずれを止める。
       - name: バージョンの整合を確認
         run: |
-          plist=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" bundle/Info.plist)
-          latest=$(grep -m1 -o '^## \[[0-9][^]]*\]' CHANGELOG.md | sed 's/^## \[//; s/\]$//')
-          echo "Info.plist: $plist"
-          echo "CHANGELOG:  $latest"
-          if [ -z "$latest" ]; then
-            echo "error: CHANGELOG.md にバージョン見出し（## [X.Y.Z]）がありません。"
-            exit 1
-          fi
-          if [ "$plist" != "$latest" ]; then
-            echo "error: バージョンが食い違っています。どちらかを合わせてください。"
-            exit 1
-          fi
+          make check-version
+          plist=$(./scripts/version.sh show)
           # 英語のページのリリースノートは CHANGELOG.en.md から入れる。節が無いまま
           # 出すと、英語のページの「このバージョンでの変更点」が空のまま止まる。
           if [ -z "$(./scripts/changelog-section.sh "$plist" CHANGELOG.en.md)" ]; then
