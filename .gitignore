@@ -30,3 +30,6 @@ marketing/screenshots/build/
 
 # デモ動画の生成物（marketing/demo/render.sh）
 marketing/demo/build/
+
+# アプリプレビューの生成物（marketing/preview/render.sh）
+marketing/preview/build/

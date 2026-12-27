@@ -49,4 +49,5 @@ chore: set up develop branch and git conventions
 - `docs/app-store-listing.md` — App Store の掲載文の原本（名前・サブタイトル・キーワード・説明文。手で入れる）
 - `docs/release-flow.md` — リリースフロー（main へのマージで App Store Connect へ自動アップロードして審査へ）
 - `marketing/screenshots/README.md` — App Store のスクリーンショットの作り方と差し替え手順
+- `marketing/preview/README.md` — App Store のアプリプレビュー（アプリの画面を収録した動画）の撮り方と台本
 - `marketing/demo/README.md` — OpusMeum に載せるデモ動画（版下で再現した画面を動かしたもの）の作り方と台本の直し方
