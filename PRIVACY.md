@@ -2,7 +2,7 @@
 
 **Mixaround**
 
-最終更新日 / Last updated: 2026-08-22
+最終更新日 / Last updated: 2026-12-28
 
 ---
 
@@ -23,6 +23,8 @@ Mixaround は、アプリごとの音量を調整するという目的のため�
 ### 保存される設定
 
 アプリごとの音量、ミュートの状態、出力先の割り当てといった設定は、macOS の標準的な仕組み（`UserDefaults`）を用いて、お使いの Mac の内部にのみ保存されます。これらが外部に送信されることはありません。
+
+App Store の評価をお願いする時機を決めるため、音量などを変えた日数、最後に変えた日、最後にお願いしたバージョンも、同じ場所に保存します。
 
 App Sandbox が有効なため、保存先は本アプリ専用のコンテナ領域に限定されます。
 
@@ -55,6 +57,8 @@ This audio is **never recorded, never stored, and never transmitted.** It is pro
 ### Settings We Store
 
 Your settings — per-application volume levels, mute states, and output device assignments — are stored only on your own Mac using the standard macOS mechanism (`UserDefaults`). They are never transmitted anywhere.
+
+To decide when to ask for an App Store rating, the number of days on which you adjusted the sound, the last such day, and the version that last asked are stored in the same place.
 
 Because App Sandbox is enabled, this storage is confined to a container reserved for this application.
 

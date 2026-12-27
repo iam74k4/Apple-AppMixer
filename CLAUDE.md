@@ -46,6 +46,7 @@ chore: set up develop branch and git conventions
 - `docs/feasibility-study.md` — 基礎検討（技術フィージビリティ）
 - `docs/approach-comparison.md` — 実現方式の詳細比較（方式A vs 方式B）
 - `docs/app-store.md` — Mac App Store での配布とリリース手順
+- `docs/app-store-listing.md` — App Store の掲載文の原本（名前・サブタイトル・キーワード・説明文。手で入れる）
 - `docs/release-flow.md` — リリースフロー（main へのマージで App Store Connect へ自動アップロードして審査へ）
 - `marketing/screenshots/README.md` — App Store のスクリーンショットの作り方と差し替え手順
 - `marketing/demo/README.md` — OpusMeum に載せるデモ動画（版下で再現した画面を動かしたもの）の作り方と台本の直し方

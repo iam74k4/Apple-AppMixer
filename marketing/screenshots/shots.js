@@ -246,7 +246,7 @@ window.SHOTS = [
           { symbol: "menubar.rectangle", text: "メニューバー常駐\nログイン時に起動" },
         ],
         trust: [
-          { symbol: "checkmark.seal.fill", text: "買い切り・サブスクなし" },
+          { symbol: "checkmark.seal.fill", text: "サブスクなし" },
           { symbol: "lock.shield", text: "データ収集なし" },
           { symbol: "mic.slash", text: "音声の録音・送信なし" },
         ],
@@ -265,7 +265,7 @@ window.SHOTS = [
           { symbol: "menubar.rectangle", text: "Lives in the menu bar\nLaunches at login" },
         ],
         trust: [
-          { symbol: "checkmark.seal.fill", text: "One-time purchase" },
+          { symbol: "checkmark.seal.fill", text: "No subscription" },
           { symbol: "lock.shield", text: "No data collected" },
           { symbol: "mic.slash", text: "Never records or sends audio" },
         ],
