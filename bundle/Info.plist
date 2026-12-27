@@ -7,13 +7,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleName</key>
-    <string>AppMixer</string>
+    <string>Mixaround</string>
     <key>CFBundleDisplayName</key>
-    <string>AppMixer</string>
+    <string>Mixaround</string>
+    <!-- 前の名前（AppMixer）のまま変えない。変えると別のアプリになり、
+         使っている人に更新が届かず、設定と許可も引き継がれない。 -->
     <key>CFBundleIdentifier</key>
     <string>com.iam74k4.AppMixer</string>
     <key>CFBundleExecutable</key>
-    <string>AppMixer</string>
+    <string>Mixaround</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -40,6 +42,6 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>AppMixer はアプリごとの音量を調整するために各アプリの音声を取得し、音量を変えて出力し直します。音声の録音・保存・送信は行いません。</string>
+    <string>Mixaround はアプリごとの音量を調整するために各アプリの音声を取得し、音量を変えて出力し直します。音声の録音・保存・送信は行いません。</string>
 </dict>
 </plist>

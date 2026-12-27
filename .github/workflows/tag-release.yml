@@ -143,6 +143,6 @@ jobs:
             if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
               echo "::warning::CHANGELOG.md に [$VERSION] の節が見つかりません。ノート無しで作ります。"
             fi
-            gh release create "$TAG" --verify-tag --title "AppMixer $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" --verify-tag --title "Mixaround $TAG" --notes-file "$RUNNER_TEMP/notes.md"
             echo "作成: $TAG"
           done

@@ -1,6 +1,6 @@
 <img src="docs/images/icon.png" width="96" alt="">
 
-# AppMixer
+# Mixaround
 
 **アプリごとに音量を変える、macOS のメニューバー常駐ミキサー。**
 
@@ -8,7 +8,7 @@
 ![language: Swift](https://img.shields.io/badge/language-Swift-F05138?style=flat-square&logo=swift&logoColor=white)
 ![license: All Rights Reserved](https://img.shields.io/badge/license-All%20Rights%20Reserved-555555?style=flat-square)
 
-![AppMixer のミキサー画面。マスター音量と、アプリごとの音量スライダー・レベルメーター・出力先が並ぶ](docs/images/screen.png)
+![Mixaround のミキサー画面。マスター音量と、アプリごとの音量スライダー・レベルメーター・出力先が並ぶ](docs/images/screen.png)
 
 ## 機能
 
@@ -28,7 +28,7 @@
 
 ## インストール
 
-[Mac App Store](https://apps.apple.com/jp/app/appmixer/id6804171608) から入れる。
+[Mac App Store](https://apps.apple.com/jp/app/id6804171608) から入れる。
 
 ## 価格
 
@@ -42,15 +42,15 @@
 
 - 一部の出力デバイス（HDMI・AVアンプなど）では音量調整を行いません
 - 増幅（100%超）はできません
-- AppMixer を終了すると、音量を変えたアプリは元の音量に戻ります
+- Mixaround を終了すると、音量を変えたアプリは元の音量に戻ります
 
 ## 開発
 
 Xcode 15.3 以降（macOS 14.4 SDK）が必要。
 
 ```bash
-git clone https://github.com/iam74k4/Apple-AppMixer.git
-cd Apple-AppMixer
+git clone https://github.com/iam74k4/Apple-Mixaround.git
+cd Apple-Mixaround
 make run     # ビルドして起動
 make test    # 自動テスト
 ```

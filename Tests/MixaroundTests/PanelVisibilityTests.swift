@@ -1,5 +1,5 @@
 import XCTest
-@testable import AppMixer
+@testable import Mixaround
 
 final class PanelVisibilityTests: XCTestCase {
 

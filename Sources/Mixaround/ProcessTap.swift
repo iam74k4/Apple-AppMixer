@@ -177,7 +177,7 @@ final class ProcessTap {
 
         let aggregateUID = UUID().uuidString
         let description: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "AppMixer-\(aggregateUID.prefix(8))",
+            kAudioAggregateDeviceNameKey: AudioDeviceEnumerator.ownAggregateNamePrefix + aggregateUID.prefix(8),
             kAudioAggregateDeviceUIDKey: aggregateUID,
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,

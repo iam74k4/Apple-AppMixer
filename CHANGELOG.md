@@ -7,6 +7,8 @@
 
 ## [未リリース]
 
+・アプリの名前が「Mixaround」になりました。音量や出力先の設定は、そのまま引き継がれます。
+
 ## [1.2.0] - 2026-11-16
 
 ・画面を閉じている間は、音量を変えていないアプリの音に手を加えないようにしました。ミュージックのドルビーアトモスの曲で雑音が混じることや、電池の減りが抑えられます。
@@ -61,9 +63,9 @@
 - 設定を反映できなかったとき、その行に印を出す
   （出力先の切り替えに追従できず音が止まった場合は復旧を試み続ける）
 
-[未リリース]: https://github.com/iam74k4/Apple-AppMixer/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/iam74k4/Apple-AppMixer/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/iam74k4/Apple-AppMixer/compare/v1.0.2...v1.1.0
-[1.0.2]: https://github.com/iam74k4/Apple-AppMixer/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/iam74k4/Apple-AppMixer/compare/v1.0...v1.0.1
-[1.0]: https://github.com/iam74k4/Apple-AppMixer/releases/tag/v1.0
+[未リリース]: https://github.com/iam74k4/Apple-Mixaround/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/iam74k4/Apple-Mixaround/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/iam74k4/Apple-Mixaround/compare/v1.0.2...v1.1.0
+[1.0.2]: https://github.com/iam74k4/Apple-Mixaround/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/iam74k4/Apple-Mixaround/compare/v1.0...v1.0.1
+[1.0]: https://github.com/iam74k4/Apple-Mixaround/releases/tag/v1.0

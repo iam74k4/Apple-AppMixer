@@ -13,7 +13,7 @@
 //
 // { ja, en } の形の値は言語ごとに切り替わる。アプリ名とデバイス名は macOS が
 // 返す名前なので、その言語の Mac で実際に出る名前にする（英語の Mac では
-// 「ミュージック」ではなく「Music」）。AppMixer 自身の文言は app.js の UI。
+// 「ミュージック」ではなく「Music」）。Mixaround 自身の文言は app.js の UI。
 //
 // 背景は無地に近い暗い面にして、ポップオーバーと文言だけで伝える。
 
@@ -97,7 +97,7 @@ window.SHOTS = [
       en: {
         eyebrow: "Automatic ducking",
         headline: "A call starts.\nThe music steps back.",
-        sub: "AppMixer notices FaceTime, Zoom, Teams and other calls — or your mic going live — and lowers everything else. When the call ends, it all comes back.",
+        sub: "Mixaround notices FaceTime, Zoom, Teams and other calls — or your mic going live — and lowers everything else. When the call ends, it all comes back.",
         points: [
           { symbol: "phone.fill", text: "The other person stays loud" },
           { symbol: "slider.horizontal.3", text: "You choose how far it drops" },

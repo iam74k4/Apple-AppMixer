@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AppMixer のアプリアイコンを生成する。
+"""Mixaround のアプリアイコンを生成する。
 
 SVG を描いてから、.icns に必要なサイズの PNG を AppIcon.iconset/ へ書き出す。
 .icns への変換は macOS の iconutil が要るので Makefile 側で行う。
