@@ -20,13 +20,8 @@ if [ ! -x "$CHROME" ]; then
   exit 1
 fi
 
-mkdir -p build
-swift export_assets.swift build/assets
-cp "$ROOT/bundle/icon/AppIcon.iconset/icon_512x512@2x.png" build/assets/icons/mixaround.png
-
-# フッターに出る版はアプリと同じく Info.plist から取る。
-version="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$ROOT/bundle/Info.plist")"
-echo "window.META = { version: \"$version\" };" > build/meta.js
+# 部品（SF Symbols・アプリのアイコン・版）。デモ動画（../demo/render.sh）と同じもの。
+./assets.sh
 
 if [ "${1:-}" = readme ]; then
   out="$ROOT/docs/images/screen.png"
