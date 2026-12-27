@@ -110,17 +110,59 @@ Audio is processed in memory on your Mac to change its volume. It is never recor
 Mixaround was previously named AppMixer.
 ```
 
+## 変更点（1.2.1）
+
+App Store Connect の画面で版を作ると、「このバージョンの最新情報」に前の版の文が入った状態になる。
+CI は空の欄にしか入れないので、画面で作ったときは全ロケールを手で書き換える（文は `CHANGELOG.md`・`CHANGELOG.en.md` と同じ）。
+
 ## URL
 
 | | |
 |---|---|
-| サポート URL | https://github.com/iam74k4/Apple-Mixaround/issues |
+| サポート URL | https://astlog.dev/apps/item/appmixer/support （opusmeum.dev へ転送される） |
+| マーケティング URL | https://github.com/iam74k4/Apple-Mixaround |
 | プライバシーポリシー URL | https://github.com/iam74k4/Apple-Mixaround/blob/develop/PRIVACY.md |
 
 ## 審査メモ（1.2.1）
 
-すでに書いてある説明（音声を使う理由と、許可のしかた）の頭に足す。
+4,000 字まで。1 節は版ごとに書き換える。2 節は、実機で確かめた版と OS に合わせる。
 
 ```text
-The app has been renamed from AppMixer to Mixaround. The bundle ID and functionality are unchanged.
+Mixaround is a menu bar utility that sets a different volume for each running application - the macOS equivalent of the Windows "Volume Mixer".
+
+1. WHAT CHANGED IN 1.2.1
+Renamed from AppMixer to Mixaround (same bundle ID). Added the StoreKit review prompt.
+
+2. DEVICES AND OS TESTED
+MacBook Air (Mac16,12), Apple M4, macOS 26.5.2 (build 25F84).
+Minimum supported OS is macOS 14.4, because the Core Audio Process Tap API this app depends on was introduced in 14.4.
+
+3. FUNCTION AND TARGET AUDIENCE
+Problem: macOS cannot set volume per application. Turning a video down turns everything down, and a notification can blare during a meeting.
+Solution: Mixaround lists every application currently producing audio and gives each an independent volume slider and mute button.
+Features: per-app volume and mute; real-time level meter per app; volume remembered per output device (same app can be 30% on earbuds, 70% on speakers, switching restores automatically); per-app output routing; automatic ducking when a meeting app starts using the microphone; master volume and global mute that follow the F11/F12 keys; system output switching; launch at login.
+Audience: general Mac users who hear more than one audio source at a time - video meeting participants, people listening to music while browsing, anyone bothered by loud notifications. No age-restricted or sensitive content. Rated 4+.
+
+4. SETUP AND ACCESS
+No account, no login, no demo credentials, no in-app purchases.
+1) Launch Mixaround. It is a menu bar resident app (LSUIElement); no Dock window appears, only a menu bar icon.
+2) On first launch macOS requests "System Audio Recording" permission. Approve it. To grant manually: System Settings > Privacy & Security > System Audio Recording > enable Mixaround.
+   NOTE: this is NOT microphone access. The app never touches the microphone; the purple recording indicator never appears.
+3) Play audio in two or more apps (for example Safari and Music).
+4) Click the menu bar icon. Each app producing audio is listed with a live level meter.
+5) Drag an app's slider - only that app's volume changes.
+6) Use the selector on a row to route that app to a different output device.
+If the panel says no applications are playing, nothing is producing audio yet; start playback and the list fills immediately.
+
+5. EXTERNAL SERVICES
+NONE. No data providers, authentication, payment processors, AI services, analytics, advertising, or crash reporting. No third-party SDKs; the Swift package has zero external dependencies. The app implements no network communication at all - URLSession and every other networking API are entirely absent from the source.
+It uses only Apple frameworks: Core Audio (Process Tap API: AudioHardwareCreateProcessTap, AudioHardwareCreateAggregateDevice), AppKit, SwiftUI, StoreKit, Combine, Accelerate, ServiceManagement, Foundation, os.
+Why other applications' audio is routed: applying a different volume per app requires that app's audio to pass through Mixaround so gain can be applied before it reaches the output device. This uses Apple's public Process Tap API exclusively. No kernel extension and no virtual audio driver is installed. Audio is never recorded, never written to disk, never transmitted; it exists only in memory to apply gain and draw the meters, then is discarded.
+App Sandbox is enabled; the only entitlement is com.apple.security.app-sandbox. (device.audio-input is deliberately excluded - it covers microphone access and does not apply to Process Tap.)
+
+6. REGIONAL DIFFERENCES
+None. No region-specific content, no gating, no server-side configuration. The UI is localized in Japanese and English and follows the system language; functionality is identical.
+
+7. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not applicable. No regulated industry, no third-party protected material. Application names and icons in the mixer list are read at runtime from the user's own installed apps by the OS; no third-party content is bundled or distributed.
 ```

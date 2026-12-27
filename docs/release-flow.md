@@ -198,6 +198,7 @@ Environment が解決される前に評価される。Environment 側に置く�
    - `make run-sandboxed` でサンドボックス動作を確認する（`docs/app-store.md` 参照）
 2. **掲載文を変えるなら、先に App Store Connect で次の版を作って入れる。** 名前・サブタイトル・
    キーワード・説明文は CI が触らない。版が無いままマージすると、前の掲載文のまま審査に出る。
+   画面で作った版には前の版の変更点が入っているので、「このバージョンの最新情報」も全ロケールで書き換える。
    文は `docs/app-store-listing.md`
 3. **PR: develop → main を作り、「Create a merge commit」でマージする。** 版のタグが打たれ、審査に出る。
    出る版は、PR の `version` のチェックに表示される
