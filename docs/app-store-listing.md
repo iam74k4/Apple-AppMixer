@@ -36,7 +36,7 @@ audio,speaker,headphone,balance,ducking,route,device,meeting,call,menubar,quiet,
 
 ## アプリプレビュー
 
-`make preview-video` で撮り、版のページに手で入れる（日本語・英語（アメリカ）・英語（カナダ））。詳しくは `marketing/preview/README.md`。
+`marketing/app-store/<ja|en>/preview.mp4` を、版のページに手で入れる（日本語・英語（アメリカ）・英語（カナダ））。詳しくは `marketing/app-store/README.md`。
 
 ## 説明文（日本語）
 

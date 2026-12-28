@@ -21,7 +21,7 @@ if ! command -v node >/dev/null; then
   exit 1
 fi
 
-# 1. 部品（SF Symbols・アプリのアイコン・版）。スクリーンショットと同じものを、同じ場所に作る。
+# 1. 部品（SF Symbols・アプリのアイコン・版）。README の画面画像と同じものを、同じ場所に作る。
 ../screenshots/assets.sh
 
 # 2. 背景。全アプリ共通の絵（墨の無地と、描いたメニューバー）に、Mixaround のアイコンを置く。

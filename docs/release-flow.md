@@ -26,9 +26,9 @@ auto-release.yml ─ v<version> を打つ ─▶ release.yml（main・tag=v<vers
                                   ├─ withdraw (Linux)
                                   │    同じ版が審査中なら取り下げる
                                   │
-                                  ├─ screenshots (macOS)
-                                  │    make screenshots で絵を作り、
-                                  │    製品ページの絵を差し替える
+                                  ├─ screenshots (Linux)
+                                  │    製品ページの絵を
+                                  │    marketing/app-store の絵に差し替える
                                   │
                                   └─ submit (Linux)
                                        ビルドの処理を待ち、
@@ -49,7 +49,7 @@ auto-release.yml ─ v<version> を打つ ─▶ release.yml（main・tag=v<vers
 | 自動（auto-release.yml） | 出る版の確認（PR）、main へのマージで版のタグを打ち、release.yml を始める |
 | 自動（release.yml / upload） | 版・CHANGELOG・連番の確認、ビルド、署名、.pkg 作成、アップロード |
 | 自動（release.yml / withdraw） | 同じ版が審査中なら取り下げる（出し直し） |
-| 自動（release.yml / screenshots） | 製品ページのスクリーンショットを作り直して差し替え |
+| 自動（release.yml / screenshots） | 製品ページのスクリーンショットを差し替え |
 | 自動（release.yml / submit） | 処理待ち、バージョン作成、リリースノート、**審査への提出** |
 | 自動（tag-release.yml） | 配信を検知して GitHub Release を作成 |
 | 人 | バージョンを上げる、CHANGELOG を書く、**develop を main へマージする**、リジェクトされたときの対応 |
@@ -199,7 +199,7 @@ Environment が解決される前に評価される。Environment 側に置く�
 2. **掲載文を変えるなら、先に App Store Connect で次の版を作って入れる。** 名前・サブタイトル・
    キーワード・説明文は CI が触らない。版が無いままマージすると、前の掲載文のまま審査に出る。
    画面で作った版には前の版の変更点が入っているので、「このバージョンの最新情報」も全ロケールで書き換える。
-   文は `docs/app-store-listing.md`
+   文は `docs/app-store-listing.md`。アプリプレビュー（動画）も CI が触らないので、ここで入れる（`marketing/app-store/README.md`）
 3. **PR: develop → main を作り、「Create a merge commit」でマージする。** 版のタグが打たれ、審査に出る。
    出る版は、PR の `version` のチェックに表示される
 4. **develop の版と CHANGELOG の見出しを次へ上げる**（配信を待たない）

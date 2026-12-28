@@ -8,10 +8,6 @@
 #     make bundle                 .app を dist/ に生成するだけ
 #     make clean
 #
-#   App Store の素材
-#     make screenshots            スクリーンショットを marketing/screenshots/build/ に書き出す
-#     make preview-video          アプリプレビュー（動画）を marketing/preview/build/ に撮る
-#
 #   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
 #     make version                いまの版を表示する
 #     make check-version          Info.plist と CHANGELOG の先頭の見出しが同じ版か確かめる
@@ -66,7 +62,7 @@ BUNDLE_ID := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" bund
 # 提出時だけ使う、組み立て済みのエンタイトルメント。
 MAS_ENTITLEMENTS := $(DIST)/mas/entitlements.plist
 
-.PHONY: all build test bundle icon sign run clean version check-version check-tag tag run-sandboxed mas check-mas screenshots preview-video demo-video
+.PHONY: all build test bundle icon sign run clean version check-version check-tag tag run-sandboxed mas check-mas demo-video
 
 # 署名やアーカイブは同じ .app を触るため、並列に走らせると壊れる。
 .NOTPARALLEL:
@@ -214,15 +210,7 @@ mas: check-mas bundle
 	@echo "提出物: $(PKG)"
 	@echo "この後: Transporter.app で App Store Connect へアップロードする"
 
-# App Store 用のスクリーンショット（日本語・英語）。詳しくは marketing/screenshots/README.md。
-screenshots:
-	@marketing/screenshots/render.sh
-
-# App Store のアプリプレビュー（日本語・英語）。詳しくは marketing/preview/README.md。
-preview-video:
-	@marketing/preview/render.sh
-
-# OpusMeum に載せるデモ動画（アプリの実物の収録ではなく、スクリーンショットと同じ部品で
+# OpusMeum に載せるデモ動画（アプリの実物の収録ではなく、README の画面画像と同じ部品で
 # 組んだ画面を台本どおりに動かしたもの）。詳しくは marketing/demo/README.md。
 demo-video:
 	@marketing/demo/render.sh
