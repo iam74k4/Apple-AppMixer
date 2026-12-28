@@ -10,12 +10,16 @@
 #
 #   App Store の素材
 #     make screenshots            スクリーンショットを marketing/screenshots/build/ に書き出す
+#     make preview-video          アプリプレビュー（動画）を marketing/preview/build/ に撮る
 #
 #   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
 #     make version                いまの版を表示する
 #     make check-version          Info.plist と CHANGELOG の先頭の見出しが同じ版か確かめる
 #     make check-tag              main の先頭にリリースのタグを打てるか確かめるだけ（何も打たない）
 #     make tag                    main の先頭に v<版> を打って push する（App Store の審査に出る）
+#
+#   紹介用の素材（作品のページ）
+#     make demo-video             デモ動画を marketing/demo/build/ に書き出す
 #
 #   リリース（Mac App Store）
 #     make clean                  前回の残りを消してから作り直す
@@ -62,7 +66,7 @@ BUNDLE_ID := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" bund
 # 提出時だけ使う、組み立て済みのエンタイトルメント。
 MAS_ENTITLEMENTS := $(DIST)/mas/entitlements.plist
 
-.PHONY: all build test bundle icon sign run clean version check-version check-tag tag run-sandboxed mas check-mas screenshots
+.PHONY: all build test bundle icon sign run clean version check-version check-tag tag run-sandboxed mas check-mas screenshots preview-video demo-video
 
 # 署名やアーカイブは同じ .app を触るため、並列に走らせると壊れる。
 .NOTPARALLEL:
@@ -213,6 +217,15 @@ mas: check-mas bundle
 # App Store 用のスクリーンショット（日本語・英語）。詳しくは marketing/screenshots/README.md。
 screenshots:
 	@marketing/screenshots/render.sh
+
+# App Store のアプリプレビュー（日本語・英語）。詳しくは marketing/preview/README.md。
+preview-video:
+	@marketing/preview/render.sh
+
+# OpusMeum に載せるデモ動画（アプリの実物の収録ではなく、スクリーンショットと同じ部品で
+# 組んだ画面を台本どおりに動かしたもの）。詳しくは marketing/demo/README.md。
+demo-video:
+	@marketing/demo/render.sh
 
 clean:
 	@rm -rf .build "$(DIST)" bundle/icon/AppIcon.icns
