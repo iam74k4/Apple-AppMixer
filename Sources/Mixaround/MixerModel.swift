@@ -71,6 +71,9 @@ final class MixerModel: ObservableObject {
     /// ルーティング先の選択肢。
     @Published var outputDevices: [AudioDevice] = []
 
+    /// 増えたら、ビューが OS に評価のお願いを頼む（ReviewPrompt を参照）。
+    @Published private(set) var reviewRequests = 0
+
     @Published var launchAtLogin: Bool = false
     /// 自動起動の切り替えに失敗した理由（成功時は nil）。
     @Published var launchAtLoginProblem: String?
@@ -116,6 +119,8 @@ final class MixerModel: ObservableObject {
     private var pendingSaves: [String: (app: AudioApp, work: DispatchWorkItem)] = [:]
     /// 「下げる音量」の保存の予約。理由は pendingSaves と同じ。
     private var duckLevelSaveWork: DispatchWorkItem?
+    /// 評価のお願いの予約。操作が続いている間は延ばす。
+    private var reviewWork: DispatchWorkItem?
 
     // 保存のキーは、前の名前（AppMixer）のまま変えない。変えると、使っている人の設定が消える。
     static let settingKeyPrefix = "appmixer.setting."
@@ -123,6 +128,7 @@ final class MixerModel: ObservableObject {
     static let duckLevelKey = "appmixer.ducking.level"
     static let duckMicKey = "appmixer.ducking.microphone"
     static let requestedPermissionKey = "appmixer.permission.requested"
+    static let reviewPromptKey = "appmixer.review.prompt"
 
     /// 一度でも許可を求めたか。求める前に勝手にダイアログを出さないための印。
     private var hasRequestedPermission: Bool {
@@ -569,7 +575,10 @@ final class MixerModel: ObservableObject {
         }
         // 切り替えに失敗したら保存しない。コントローラ側は状態を元へ戻すので、
         // ここで書き込むと実際の出力先と保存内容が食い違う。
-        if ok { saveSetting(for: app) }
+        if ok {
+            saveSetting(for: app)
+            scheduleReviewPrompt()
+        }
 
         let state = controller.state(forID: app.id)
         updateRow(app.id) {
@@ -926,6 +935,7 @@ final class MixerModel: ObservableObject {
         // 100% で鳴る」状態が復元され続ける。
         if ok {
             scheduleSave(for: app)
+            scheduleReviewPrompt()
         } else {
             // 反映に失敗したら予約も取り下げる。予約は発火時点の状態を
             // 書くため、残すと反映できなかった値まで保存されてしまう。
@@ -940,7 +950,10 @@ final class MixerModel: ObservableObject {
 
     func setMuted(_ muted: Bool, for app: AudioApp) {
         let ok = controller.setMuted(muted, for: app)
-        if ok { saveSetting(for: app) }
+        if ok {
+            saveSetting(for: app)
+            scheduleReviewPrompt()
+        }
         updateRow(app.id) {
             $0.muted = muted
             $0.metered = controller.hasFreshTap(for: app)
@@ -954,6 +967,7 @@ final class MixerModel: ObservableObject {
         let ok = controller.setBalance(balance, for: app)
         if ok {
             scheduleSave(for: app)
+            scheduleReviewPrompt()
         } else {
             pendingSaves.removeValue(forKey: app.id)?.work.cancel()
         }
@@ -961,6 +975,36 @@ final class MixerModel: ObservableObject {
             $0.balance = controller.state(forID: app.id).balance
             $0.metered = controller.hasFreshTap(for: app)
             $0.trouble = ok ? nil : .notApplied
+        }
+    }
+
+    // MARK: - 評価のお願い
+
+    /// 音の調整が効いたあとに呼ぶ。手が止まってから数え、時機が来ていれば頼む。
+    private func scheduleReviewPrompt() {
+        reviewWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.updateReviewPrompt() }
+        }
+        reviewWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + ReviewPrompt.quietDelay, execute: work)
+    }
+
+    private func updateReviewPrompt() {
+        reviewWork = nil
+        let before = defaults.data(forKey: Self.reviewPromptKey)
+            .flatMap { try? JSONDecoder().decode(ReviewPrompt.self, from: $0) } ?? ReviewPrompt()
+        var prompt = before
+        prompt.recordAdjustment(on: Date())
+
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let hasTrouble = permission != .authorized || apps.contains { $0.trouble != nil }
+        if prompt.shouldAsk(version: version, isShowing: isPopoverShowing, hasTrouble: hasTrouble) {
+            prompt.markAsked(version: version)
+            reviewRequests += 1
+        }
+        if prompt != before, let data = try? JSONEncoder().encode(prompt) {
+            defaults.set(data, forKey: Self.reviewPromptKey)
         }
     }
 

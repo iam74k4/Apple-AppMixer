@@ -32,6 +32,7 @@ final class AppNameTests: XCTestCase {
         XCTAssertEqual(MixerModel.duckLevelKey, "appmixer.ducking.level")
         XCTAssertEqual(MixerModel.duckMicKey, "appmixer.ducking.microphone")
         XCTAssertEqual(MixerModel.requestedPermissionKey, "appmixer.permission.requested")
+        XCTAssertEqual(MixerModel.reviewPromptKey, "appmixer.review.prompt")
     }
 
     func testTranslationsDoNotShowTheOldName() throws {

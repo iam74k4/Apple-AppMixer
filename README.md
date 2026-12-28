@@ -32,7 +32,7 @@
 
 ## 価格
 
-買い切り（300 円）。
+無料（1.2.1 から）。
 
 ## プライバシー
 
@@ -60,7 +60,8 @@ make test    # 自動テスト
 | 文書 | 中身 |
 |---|---|
 | [docs/release-flow.md](docs/release-flow.md) | 版の上げ方と、App Store への出し方 |
-| [docs/app-store.md](docs/app-store.md) | App Store の掲載情報 |
+| [docs/app-store.md](docs/app-store.md) | App Store での配布の準備と審査 |
+| [docs/app-store-listing.md](docs/app-store-listing.md) | App Store の掲載文 |
 | [docs/approach-comparison.md](docs/approach-comparison.md) | 方式の比較 |
 | [docs/feasibility-study.md](docs/feasibility-study.md) | 実現性の調査 |
 | [CHANGELOG.md](CHANGELOG.md) | 変更の記録 |
