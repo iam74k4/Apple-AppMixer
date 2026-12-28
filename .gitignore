@@ -25,11 +25,8 @@ bundle/icon/AppIcon.icns
 # App Store 提出用のプロビジョニングプロファイル。
 *.provisionprofile
 
-# App Store 用スクリーンショットの生成物（marketing/screenshots/render.sh）
+# README の画面画像の版下が作る部品（marketing/screenshots/assets.sh）
 marketing/screenshots/build/
 
 # デモ動画の生成物（marketing/demo/render.sh）
 marketing/demo/build/
-
-# アプリプレビューの生成物（marketing/preview/render.sh）
-marketing/preview/build/

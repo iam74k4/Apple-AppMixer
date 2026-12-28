@@ -178,5 +178,35 @@ class ReadNotesTests(unittest.TestCase):
             self.assertEqual(asc.read_notes(path), "- One line.")
 
 
+def jpeg_size(path):
+    """JPEG の幅と高さ。大きさの入った区画（SOF）まで読み進める。"""
+    data = open(path, "rb").read()
+    at = 2
+    while data[at + 1] not in (0xC0, 0xC1, 0xC2):
+        at += 2 + int.from_bytes(data[at + 2 : at + 4], "big")
+    return int.from_bytes(data[at + 7 : at + 9], "big"), int.from_bytes(data[at + 5 : at + 7], "big")
+
+
+class ScreenshotFilesTests(unittest.TestCase):
+    def test_images_in_order_without_the_preview(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("02-b.png", "01-a.jpg", "preview.mp4", ".DS_Store"):
+                open(os.path.join(folder, name), "w").close()
+            names = [os.path.basename(path) for path in asc.screenshot_files(folder)]
+        self.assertEqual(names, ["01-a.jpg", "02-b.png"])
+
+    def test_store_images_fit_the_mac_page(self):
+        # 大きさが違う絵は、古い絵を消したあとの取り込みで弾かれ、ページが空のまま止まる。
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "marketing", "app-store")
+        names = {}
+        for language in ("ja", "en"):
+            files = asc.screenshot_files(os.path.join(root, language))
+            names[language] = [os.path.basename(path) for path in files]
+            self.assertTrue(1 <= len(files) <= 10, language)
+            for path in files:
+                self.assertIn(jpeg_size(path), [(1280, 800), (1440, 900), (2560, 1600), (2880, 1800)], path)
+        self.assertEqual(names["ja"], names["en"])
+
+
 if __name__ == "__main__":
     unittest.main()

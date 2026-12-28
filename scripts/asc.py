@@ -8,7 +8,7 @@
     wait-build   アップロードしたビルドの処理が終わるのを待つ
     submit       バージョンにビルドを紐づけ、リリースノートを入れて審査に出す
     state        いま App Store 側がそのバージョンをどう扱っているかを表示する
-    screenshots  製品ページのスクリーンショットを、書き出した PNG で差し替える
+    screenshots  製品ページのスクリーンショットを、marketing/app-store の絵で差し替える
     withdraw     審査中のバージョンがあれば取り下げて、編集できる状態に戻す
 
 認証は App Store Connect API キー（.p8）。次の環境変数を読む。
@@ -505,7 +505,7 @@ def cmd_withdraw(args):
 # Mac の製品ページの枠。App Store Connect の「Mac」に当たる。
 SCREENSHOT_DISPLAY_TYPE = "APP_DESKTOP"
 
-# ロケール -> marketing/screenshots/build の下のフォルダ。
+# ロケール -> marketing/app-store の下のフォルダ。
 # 英語は地域ごとに別ロケールだが、絵は同じものを入れる。
 def screenshot_folder(locale):
     if locale == "ja":
@@ -513,6 +513,15 @@ def screenshot_folder(locale):
     if locale.startswith("en"):
         return "en"
     return None
+
+
+def screenshot_files(directory):
+    """フォルダの中の絵を、番号順に返す。同じ所に置いてあるアプリプレビュー（mp4）は入れない。"""
+    return sorted(
+        os.path.join(directory, name)
+        for name in os.listdir(directory)
+        if name.lower().endswith((".jpg", ".png"))
+    )
 
 
 def upload_chunk(operation, data):
@@ -629,13 +638,9 @@ def cmd_screenshots(args):
             log(f"{locale} 用の絵は用意していないので、そのままにします。")
             continue
         directory = os.path.join(args.dir, folder)
-        files = sorted(
-            os.path.join(directory, name)
-            for name in os.listdir(directory)
-            if name.lower().endswith(".png")
-        )
+        files = screenshot_files(directory)
         if not files:
-            die(f"{directory} に PNG がありません。先に make screenshots を実行してください。")
+            die(f"{directory} に絵がありません。")
 
         set_id = screenshot_set(localization["id"], locale)
         # 入れ替えなので、先に古いものを全部消す。残すと新旧が混ざって並ぶ。
@@ -645,7 +650,7 @@ def cmd_screenshots(args):
         log(f"{locale}: 古い {len(existing)} 枚を消し、{len(files)} 枚を入れます。")
 
         ids = [upload_screenshot(set_id, path) for path in files]
-        # 並び順はファイル名の番号順（build/ の中と同じ）。
+        # 並び順はファイル名の番号順。
         api(
             "PATCH",
             f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots",
@@ -720,8 +725,8 @@ def main():
     shots.add_argument("--version", required=True)
     shots.add_argument(
         "--dir",
-        default="marketing/screenshots/build",
-        help="make screenshots の出力先（<dir>/ja, <dir>/en の PNG を使う）",
+        default="marketing/app-store",
+        help="絵の置き場所（<dir>/ja, <dir>/en の JPEG と PNG を使う）",
     )
     shots.add_argument("--release-type", default="AFTER_APPROVAL")
     shots.set_defaults(func=cmd_screenshots)

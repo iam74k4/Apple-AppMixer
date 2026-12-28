@@ -48,6 +48,6 @@ chore: set up develop branch and git conventions
 - `docs/app-store.md` — Mac App Store での配布とリリース手順
 - `docs/app-store-listing.md` — App Store の掲載文の原本（名前・サブタイトル・キーワード・説明文。手で入れる）
 - `docs/release-flow.md` — リリースフロー（main へのマージで App Store Connect へ自動アップロードして審査へ）
-- `marketing/screenshots/README.md` — App Store のスクリーンショットの作り方と差し替え手順
-- `marketing/preview/README.md` — App Store のアプリプレビュー（アプリの画面を収録した動画）の撮り方と台本
+- `marketing/app-store/README.md` — App Store のスクリーンショットとアプリプレビュー（実機で撮ったもの）の撮り方と入れ方
+- `marketing/screenshots/README.md` — README の画面画像の版下（デモ動画も同じ部品を使う）
 - `marketing/demo/README.md` — OpusMeum に載せるデモ動画（版下で再現した画面を動かしたもの）の作り方と台本の直し方

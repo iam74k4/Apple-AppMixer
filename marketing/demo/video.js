@@ -1,4 +1,4 @@
-// Mixaround のデモ動画の台本。App Store のスクリーンショットと同じ部品（../screenshots/app.js の
+// Mixaround のデモ動画の台本。README の画面画像と同じ部品（../screenshots/app.js の
 // popover）を、その時刻の状態で組み直して動かす。アプリの実物の収録ではなく、再現。
 // window.renderAt(秒) がその時刻の 1 コマを組む。コマは render-frames.mjs が 0 秒から順に撮る
 // （指の跡とポインタの「最後の位置」は前のコマから引き継ぐので、途中の秒から始めない）。
@@ -10,7 +10,7 @@
 // 自動で起きるダッキングの間は、図から指を離す（人が操作していないことが分かるように）。
 //
 // 置き場所は実物（MenuBarExtra の .window）と App Store の画像と同じく、メニューバーのアイコンの真下に開き、
-// 画面の右端に収まるよう左へ押し戻す（../screenshots/app.js の layoutSide と同じ式）。倍率は、FaceTime の行と
+// 画面の右端に収まるよう左へ押し戻す。倍率は、FaceTime の行と
 // 帯が増えても右下の図（下から 34・高さ 213）に重ならない 1.5。
 // 書き出すのは START からで、アイコンを押して開くところは台本にだけ残す: ページは動画の 0.1 秒目を表紙にするので、
 // 頭から書き出すと、表紙が何も無い暗い画面になる（2026-11-11 のレビュー）。
@@ -151,7 +151,7 @@
       wrap.style.transform = `scale(${0.96 + 0.04 * m.open})`;
       const pop = AM.popover(m.popover, Z);
       wrap.append(pop);
-      // 出力先のメニューは、macOS と同じく画面の内側へ押し戻す（../screenshots/app.js の layoutSide と同じ）
+      // 出力先のメニューは、macOS と同じく画面の内側へ押し戻す
       for (const menu of pop.querySelectorAll(".menu")) {
         const over = menu.getBoundingClientRect().right - (1440 - 24);
         if (over > 0) menu.style.left = `${-6 - over / Z}px`;

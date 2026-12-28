@@ -1,4 +1,4 @@
-// スクリーンショットの部品（SF Symbols とアプリアイコン）を PNG に書き出す。
+// 版下の部品（SF Symbols とアプリアイコン）を PNG に書き出す。
 //
 //   swift export_assets.swift <出力先>
 //
@@ -41,7 +41,7 @@ func bitmap(width: Int, height: Int, draw: () -> Void) -> NSBitmapImageRep {
 
 // MARK: - SF Symbols
 
-// アプリ本体（ContentView / AppRowView）で使っているもの + メニューバーと機能一覧の飾り。
+// アプリ本体（ContentView / AppRowView）で使っているもの。
 let symbols: [(name: String, weight: NSFont.Weight)] = [
     ("slider.vertical.3", .regular),
     ("hifispeaker", .regular),
@@ -55,27 +55,6 @@ let symbols: [(name: String, weight: NSFont.Weight)] = [
     ("arrow.down.right.circle.fill", .regular),
     ("waveform.badge.mic", .regular),
     ("checkmark", .bold),
-    // メニューバー
-    ("wifi", .medium),
-    ("battery.100percent", .regular),
-    ("switch.2", .medium),
-    // 機能一覧
-    ("slider.horizontal.3", .regular),
-    ("headphones", .regular),
-    ("hifispeaker.2.fill", .regular),
-    ("waveform", .regular),
-    ("menubar.rectangle", .regular),
-    ("phone.fill", .regular),
-    ("arrow.triangle.2.circlepath", .regular),
-    ("lock.shield", .regular),
-    ("checkmark.seal.fill", .regular),
-    ("mic.slash", .regular),
-    ("arrow.left.arrow.right", .semibold),
-    ("arrow.down", .semibold),
-    // 左右バランスとシステム音
-    ("arrow.left.and.right", .semibold),
-    ("arrow.counterclockwise", .semibold),
-    ("bell.fill", .regular),
 ]
 
 // 大きめに描いて、表示側で縮める。拡大表示でも輪郭が甘くならないように。
@@ -115,14 +94,9 @@ try ("window.SYMBOLS = " + String(data: manifestData, encoding: .utf8)! + ";\n")
 // MARK: - アプリアイコン
 
 let apps: [(key: String, path: String)] = [
-    ("discord", "/Applications/Discord.app"),
     ("chrome", "/Applications/Google Chrome.app"),
-    ("safari", "/Applications/Safari.app"),
-    ("zoom", "/Applications/zoom.us.app"),
     ("music", "/System/Applications/Music.app"),
     ("facetime", "/System/Applications/FaceTime.app"),
-    ("podcasts", "/System/Applications/Podcasts.app"),
-    ("tv", "/System/Applications/TV.app"),
 ]
 
 let iconPixels = 256
@@ -131,10 +105,7 @@ for (key, path) in apps {
         FileHandle.standardError.write("warning: \(path) が無いため \(key) のアイコンを作れません\n".data(using: .utf8)!)
         continue
     }
-    // /Applications/Safari.app はシンボリックリンクのため、そのまま渡すと
-    // エイリアスの矢印が付いたアイコンが返る。実体を辿ってから取る。
-    let resolved = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
-    let icon = NSWorkspace.shared.icon(forFile: resolved)
+    let icon = NSWorkspace.shared.icon(forFile: path)
     // Mixaround の画面はダークモードで見せるので、アイコンも暗い外観で描く。
     // （macOS 26 ではアイコンの外観はシステム設定の「アイコンのスタイル」に従う）
     var rep: NSBitmapImageRep!
