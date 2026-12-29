@@ -9,7 +9,7 @@ App Store は平文をそのまま出すので、節の中に見出しや Markdo
 
 ## [1.2.1] - 2026-12-28
 
-- The app is now called Mixaround. Your volume and output settings carry over.
+- If you use the app regularly, it may ask you to rate it on the App Store.
 
 ## [1.2.0] - 2026-11-16
 

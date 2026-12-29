@@ -22,7 +22,7 @@ App Store のスクリーンショットは、ここでは作らない。実機�
   65.5pt（メーターとバランスのつまみの箱が 10pt）
 - 状態の決まり（並び順、コントロールが見える条件、メーターの長さ、ダッキング中の表示）
   は `shots.js` の先頭に書いた。状態を足すときは、アプリが実際にそう表示するかを確かめる
-- Mixaround 自身の文言は `bundle/<言語>.lproj/Localizable.strings` と同じもの（`app.js` の `UI`）、
+- AppMixer 自身の文言は `bundle/<言語>.lproj/Localizable.strings` と同じもの（`app.js` の `UI`）、
   アプリ名とデバイス名は macOS が返す名前
 
 アプリ側のレイアウトや文言を変えたら、`app.js` / `styles.css` も合わせて直し、README の画像とデモ動画を作り直す。

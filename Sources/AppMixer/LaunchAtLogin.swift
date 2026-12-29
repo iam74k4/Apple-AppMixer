@@ -5,7 +5,7 @@ import os
 // ログイン時の自動起動（macOS 13+ の SMAppService）。
 //
 // SMAppService はアプリバンドルの「場所」を登録する。ビルドし直しても
-// dist/Mixaround.app のままなら有効なままだが、アプリを別の場所へ移動すると
+// dist/AppMixer.app のままなら有効なままだが、アプリを別の場所へ移動すると
 // 登録が外れる（.notFound）。その場合は一度オフにして入れ直す必要がある。
 
 enum LaunchAtLogin {

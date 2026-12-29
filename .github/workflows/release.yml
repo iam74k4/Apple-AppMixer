@@ -112,7 +112,7 @@ jobs:
             -k "$KEYCHAIN_PW" "$KEYCHAIN_PATH" >/dev/null
           security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
 
-          echo "$PROVISION_PROFILE_B64" | base64 --decode > Mixaround.provisionprofile
+          echo "$PROVISION_PROFILE_B64" | base64 --decode > AppMixer.provisionprofile
           rm -f "$RUNNER_TEMP"/dist.p12 "$RUNNER_TEMP"/installer.p12
 
       - name: 提出用 .pkg を作る
@@ -126,10 +126,10 @@ jobs:
           make mas \
             MAS_IDENTITY="$MAS_IDENTITY" \
             MAS_INSTALLER_IDENTITY="$MAS_INSTALLER_IDENTITY" \
-            PROVISION_PROFILE=Mixaround.provisionprofile
+            PROVISION_PROFILE=AppMixer.provisionprofile
           # ビルド番号は Makefile がいまの時刻から付ける。後続で計算し直すとずれるので、
           # できあがった .app から読み取って後続へ渡す。
-          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" dist/mas/Mixaround.app/Contents/Info.plist)
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" dist/mas/AppMixer.app/Contents/Info.plist)
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "ビルド番号: $BUILD"
 
@@ -146,7 +146,7 @@ jobs:
 
           # altool が使えなくなったときの代替は docs/release-flow.md 参照。
           xcrun altool --upload-app \
-            -f "dist/Mixaround-$VERSION.pkg" \
+            -f "dist/AppMixer-$VERSION.pkg" \
             --type macos \
             --apiKey "$ASC_API_KEY_ID" \
             --apiIssuer "$ASC_API_ISSUER_ID"
@@ -157,7 +157,7 @@ jobs:
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/build.keychain-db" 2>/dev/null || true
-          rm -rf ~/.appstoreconnect/private_keys Mixaround.provisionprofile
+          rm -rf ~/.appstoreconnect/private_keys AppMixer.provisionprofile
 
   # 同じ版がまだ審査中なら取り下げる（同じタグの実行をやり直して、ビルドを出し直す
   # ための経路）。審査中でなければ何もしない。版が編集できない間は、後続の

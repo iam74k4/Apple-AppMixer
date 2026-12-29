@@ -1,4 +1,4 @@
-// Mixaround のデモ動画の台本。README の画面画像と同じ部品（../screenshots/app.js の
+// AppMixer のデモ動画の台本。README の画面画像と同じ部品（../screenshots/app.js の
 // popover）を、その時刻の状態で組み直して動かす。アプリの実物の収録ではなく、再現。
 // window.renderAt(秒) がその時刻の 1 コマを組む。コマは render-frames.mjs が 0 秒から順に撮る
 // （指の跡とポインタの「最後の位置」は前のコマから引き継ぐので、途中の秒から始めない）。

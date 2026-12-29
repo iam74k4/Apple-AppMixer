@@ -1,5 +1,5 @@
 /*
-  英語の訳。キーは画面の日本語の原文そのもの（Sources/Mixaround/Localization.swift）。
+  英語の訳。キーは画面の日本語の原文そのもの（Sources/AppMixer/Localization.swift）。
   ja.lproj/Localizable.strings とキーを揃えること。
 */
 
@@ -11,7 +11,7 @@
 
 /* 許可 */
 "システム音声録音の許可が必要です" = "System audio recording access is required";
-"システム設定で Mixaround を許可してください" = "Allow Mixaround in System Settings";
+"システム設定で AppMixer を許可してください" = "Allow AppMixer in System Settings";
 "許可すると音量を調整できます" = "Allow access to adjust app volumes";
 "設定" = "Settings";
 "許可" = "Allow";
@@ -41,8 +41,8 @@
 /* ログイン時に起動 */
 "ログイン時に起動" = "Launch at login";
 "設定を開く" = "Open Settings";
-"システム設定のログイン項目で許可してください" = "Allow Mixaround in System Settings › Login Items";
-"アプリの場所が変わりました。一度オフにして入れ直してください" = "Mixaround was moved. Turn this off and on again.";
+"システム設定のログイン項目で許可してください" = "Allow AppMixer in System Settings › Login Items";
+"アプリの場所が変わりました。一度オフにして入れ直してください" = "AppMixer was moved. Turn this off and on again.";
 
 /* フッター */
 "問題を報告する（バージョン %@）" = "Report a problem (version %@)";

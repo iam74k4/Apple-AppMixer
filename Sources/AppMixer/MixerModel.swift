@@ -122,7 +122,7 @@ final class MixerModel: ObservableObject {
     /// 評価のお願いの予約。操作が続いている間は延ばす。
     private var reviewWork: DispatchWorkItem?
 
-    // 保存のキーは、前の名前（AppMixer）のまま変えない。変えると、使っている人の設定が消える。
+    // 保存のキーは変えない。変えると、使っている人の設定が消える。
     static let settingKeyPrefix = "appmixer.setting."
     static let duckingEnabledKey = "appmixer.ducking.enabled"
     static let duckLevelKey = "appmixer.ducking.level"
@@ -739,7 +739,7 @@ final class MixerModel: ObservableObject {
 
         // 絞るために張ったタップを解放する。ダッキングはポップオーバーを
         // 閉じていても動くため、ここで片付けないと通話が終わったあとも
-        // 全アプリの音声が Mixaround 経由のまま残り続ける。
+        // 全アプリの音声が AppMixer 経由のまま残り続ける。
         if !active { controller.releaseMeteringOnlyTaps() }
     }
 
@@ -1157,7 +1157,7 @@ final class MixerModel: ObservableObject {
         guard let key = storageKey(for: app) else { return }
         let loaded = loadStored(for: app)
         // 理解できない保存内容には触れない。ここで書くと、新しい版の
-        // Mixaround が残した設定を古い版が黙って削ってしまう。
+        // AppMixer が残した設定を古い版が黙って削ってしまう。
         guard !loaded.isForeign else { return }
 
         let state = controller.state(forID: app.id)

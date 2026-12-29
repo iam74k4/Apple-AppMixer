@@ -145,7 +145,7 @@ async function main() {
     if (/^f\d{5}\.png$/.test(name)) rmSync(join(out, name));
   }
 
-  const profile = mkdtempSync(join(tmpdir(), "mixaround-demo-chrome-"));
+  const profile = mkdtempSync(join(tmpdir(), "appmixer-demo-chrome-"));
   const { chrome, endpoint } = launchChrome(profile);
   try {
     const cdp = await Cdp.connect(await endpoint);
