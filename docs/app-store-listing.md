@@ -31,7 +31,7 @@ audio,speaker,headphone,balance,ducking,route,device,meeting,call,menubar,quiet,
 
 ## 価格
 
-無料。1.2.1 の配信が始まる日に合わせて、App Store Connect の「価格および配信状況」で変える
+無料。1.2.2 の配信が始まる日に合わせて、App Store Connect の「価格および配信状況」で変える
 （価格は版と別に反映される）。名前・スクリーンショット・説明文に価格は書かない。
 
 ## アプリプレビュー
@@ -110,7 +110,7 @@ A meter beside each app shows which one is making sound.
 Audio is processed in memory on your Mac to change its volume. It is never recorded, stored, or sent. There are no analytics or ads.
 ```
 
-## 変更点（1.2.1）
+## 変更点（1.2.2）
 
 App Store Connect の画面で版を作ると、「このバージョンの最新情報」に前の版の文が入った状態になる。
 CI は空の欄にしか入れないので、画面で作ったときは全ロケールを手で書き換える（文は `CHANGELOG.md`・`CHANGELOG.en.md` と同じ）。
@@ -123,14 +123,14 @@ CI は空の欄にしか入れないので、画面で作ったときは全ロ�
 | マーケティング URL | https://github.com/iam74k4/Apple-AppMixer |
 | プライバシーポリシー URL | https://github.com/iam74k4/Apple-AppMixer/blob/develop/PRIVACY.md |
 
-## 審査メモ（1.2.1）
+## 審査メモ（1.2.2）
 
 4,000 字まで。1 節は版ごとに書き換える。2 節は、実機で確かめた版と OS に合わせる。
 
 ```text
 AppMixer is a menu bar utility that sets a different volume for each running application - the macOS equivalent of the Windows "Volume Mixer".
 
-1. WHAT CHANGED IN 1.2.1
+1. WHAT CHANGED IN 1.2.2
 Added the StoreKit review prompt.
 
 2. DEVICES AND OS TESTED
