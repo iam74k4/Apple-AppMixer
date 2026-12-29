@@ -106,7 +106,7 @@ for (key, path) in apps {
         continue
     }
     let icon = NSWorkspace.shared.icon(forFile: path)
-    // Mixaround の画面はダークモードで見せるので、アイコンも暗い外観で描く。
+    // AppMixer の画面はダークモードで見せるので、アイコンも暗い外観で描く。
     // （macOS 26 ではアイコンの外観はシステム設定の「アイコンのスタイル」に従う）
     var rep: NSBitmapImageRep!
     NSAppearance(named: .darkAqua)!.performAsCurrentDrawingAppearance {

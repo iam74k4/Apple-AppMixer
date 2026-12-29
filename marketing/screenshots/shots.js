@@ -13,7 +13,7 @@
 //
 // { ja, en } の形の値は言語ごとに切り替わる。アプリ名とデバイス名は macOS が
 // 返す名前なので、その言語の Mac で実際に出る名前にする（英語の Mac では
-// 「ミュージック」ではなく「Music」）。Mixaround 自身の文言は app.js の UI。
+// 「ミュージック」ではなく「Music」）。AppMixer 自身の文言は app.js の UI。
 
 const APP = {
   chrome: { name: "Google Chrome", icon: "chrome" },

@@ -1,6 +1,6 @@
 # デモ動画
 
-OpusMeum（opusmeum.dev）の Mixaround のページに載せるデモ動画の版下と、書き出しの道具。
+OpusMeum（opusmeum.dev）の AppMixer のページに載せるデモ動画の版下と、書き出しの道具。
 
 ```bash
 make demo-video
@@ -8,7 +8,7 @@ make demo-video
 marketing/demo/render.sh
 ```
 
-`marketing/demo/build/mixaround-demo.mp4` に、1440×900（16:10）・60fps・H.264・音なしで出る。
+`marketing/demo/build/appmixer-demo.mp4` に、1440×900（16:10）・60fps・H.264・音なしで出る。
 長さは 15.2 秒（910 コマ）。60fps なのは、ポインタが速く動く所で跳ばないように（30fps では
 1コマに 25px ほど跳び、カクついて見えた。2026-11-27）。
 
@@ -105,5 +105,5 @@ PNG で残る（`f00225.png` が 7.5 秒）。見るところは、背景が切�
 
 ## 載せ先
 
-OpusMeum（opusmeum.dev）の Mixaround のページ。載せ替えは OpusMeum の管理の側で行い、
+OpusMeum（opusmeum.dev）の AppMixer のページ。載せ替えは OpusMeum の管理の側で行い、
 このリポジトリのリリース（release.yml）は動画に触らない。

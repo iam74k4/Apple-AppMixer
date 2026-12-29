@@ -1,6 +1,6 @@
 import XCTest
 import CoreAudio
-@testable import Mixaround
+@testable import AppMixer
 
 /// IOProc の中身（ゲイン・バランス・フェード・ピーク）。HAL には触らない。
 final class ProcessTapRenderTests: XCTestCase {

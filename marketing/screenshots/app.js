@@ -13,7 +13,7 @@
   /** { ja, en } の値をいまの言語で取り出す。それ以外はそのまま。 */
   const t = (v) => (v && typeof v === "object" && ("ja" in v || "en" in v) ? v[lang] : v);
 
-  // Mixaround 自身の文言。bundle/<言語>.lproj/Localizable.strings と同じにする。
+  // AppMixer 自身の文言。bundle/<言語>.lproj/Localizable.strings と同じにする。
   const UI = {
     ja: {
       all: "すべて",
@@ -177,7 +177,7 @@
   function popover(p, z) {
     const header = h("div", { class: "hstack header" },
       h("span", { style: { color: "var(--accent)", display: "flex" } }, sym("slider.vertical.3", 13)),
-      h("span", { class: "title", text: "Mixaround" }),
+      h("span", { class: "title", text: "AppMixer" }),
       h("span", { class: "spacer" }),
       h("span", { class: "hstack device" },
         sym("hifispeaker", 12),
