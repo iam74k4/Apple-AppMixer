@@ -1,88 +1,45 @@
-# App Store のスクリーンショット
+# README の画面画像の版下
 
-Mac App Store の製品ページに載せるスクリーンショット（日本語・英語 各 6 枚）の版下と、
-書き出しの道具。
+`docs/images/screen.png` を書き出す版下。デモ動画（`marketing/demo/`）も、ここの部品とポップオーバーを使う。
 
 ```bash
-make screenshots
-# または
-marketing/screenshots/render.sh                      # 全部
-marketing/screenshots/render.sh 02-auto-ducking ja   # 1 枚だけ
+marketing/screenshots/render.sh
 ```
 
-`marketing/screenshots/build/<ja|en>/*.png` に 2880×1800（16:10、アルファ無し）で出る。
-ファイル名の番号順が App Store での並び順。
+App Store のスクリーンショットは、ここでは作らない。実機で撮ったものが `marketing/app-store/` にある。
 
-## 構成と狙い
+## 背景
 
-買う前に試せない（体験版が無い）ため、スクリーンショットだけで「何ができて、
-自分の困りごとが消えるのか」が分かることを目標にしている。1 枚 1 メッセージ。
-
-| # | ファイル | 伝えること |
-|---|---|---|
-| 1 | `01-per-app-volume` | 何のアプリか。動画 30%・音楽 80%・システム音（通知音）ミュートという具体的な使い方 |
-| 2 | `02-auto-ducking` | 通話が始まると他の音が自動で下がる |
-| 3 | `03-per-device-memory` | イヤホンとスピーカーで別々の音量を覚える（2 つの状態を並べる） |
-| 4 | `04-per-app-output` | アプリごとに出力先を選べる（出力先メニューを開いた状態） |
-| 5 | `05-balance` | アプリごとの左右バランス（メーターの上の区切りのつまみ） |
-| 6 | `06-features` | 機能一覧と、買い切り・データ収集なし・録音送信なし・動作要件 |
-
-一覧の 1 枚目は検索結果や製品ページの最初に出るため、ここだけで用途が伝わるように
-している。
-
-背景は無地に近い暗い面（ポップオーバーの後ろにごく弱い光）にして、文言と
-ポップオーバーだけが目に入るようにしている。以前は音を出しているアプリの
-ウインドウを下に敷いていたが、縮小表示では情報が多すぎて読めなかった。
-macOS の壁紙は使っていない。
+地は墨の無地 `#222226`。README の画像は全リポジトリで同じ地にそろえている。デモ動画が敷く、メニューバー付きの
+背景は `scripts/make-backdrop.swift` が描く（`marketing/demo/README.md`）。
 
 ## 画面はアプリと同じ見た目で組んでいる
 
-アプリ本体の画面は HTML で再現している（実機の画面を毎回撮り直さなくて済むように、
-また「音量を変えた状態」を確実に作れるように）。**見た目も数値も実際のアプリに
-合わせてあり、実際に存在しない機能や表示は載せない**（審査ガイドライン 2.3.3）。
+アプリの画面を HTML で再現している。見た目も数値も実際のアプリに合わせ、実際に存在しない機能や表示は載せない。
 
 - レイアウトの値は `ContentView` / `AppRowView` の padding・フォントサイズをそのまま
   写している。つまみ 18×14pt、トラック 4pt は macOS 26 の実機から測った。行の高さは
   65.5pt（メーターとバランスのつまみの箱が 10pt）
 - 状態の決まり（並び順、コントロールが見える条件、メーターの長さ、ダッキング中の表示）
   は `shots.js` の先頭に書いた。状態を足すときは、アプリが実際にそう表示するかを確かめる
-- 言語ごとに、その言語の Mac で実際に出る表示にする。AppMixer 自身の文言は
-  `bundle/<言語>.lproj/Localizable.strings` と同じもの（`app.js` の `UI`）、
-  アプリ名とデバイス名は macOS が返す名前（英語の Mac では「ミュージック」ではなく
-  「Music」、「MacBook Air のスピーカー」ではなく「MacBook Air Speakers」）
+- Mixaround 自身の文言は `bundle/<言語>.lproj/Localizable.strings` と同じもの（`app.js` の `UI`）、
+  アプリ名とデバイス名は macOS が返す名前
 
-アプリ側のレイアウトや文言を変えたら、`app.js` / `styles.css` も合わせて直すこと。
+アプリ側のレイアウトや文言を変えたら、`app.js` / `styles.css` も合わせて直し、README の画像とデモ動画を作り直す。
 
 ## ファイル
 
 | ファイル | 役割 |
 |---|---|
-| `shots.js` | 1 枚ごとの画面の状態、背景のウインドウ、文言（日本語・英語） |
-| `app.js` | 状態からポップオーバー・メニューバー・背景・文字組みを組み立てる |
-| `styles.css` | 見た目（1440×900 で組み、2 倍で書き出す） |
-| `index.html` | 版下。`?shot=<id>&lang=<ja\|en>` で 1 枚を選ぶ |
+| `shots.js` | アプリ・デバイスの名前と、README の画面の状態 |
+| `app.js` | 状態からポップオーバーを組み立てる |
+| `styles.css` | 見た目 |
+| `index.html` | 版下 |
 | `export_assets.swift` | SF Symbols とアプリアイコン（「システム音」の機種アイコンを含む）を PNG に書き出す |
-| `render.sh` | 部品を作り、Chrome のヘッドレスで全枚数を書き出す |
+| `assets.sh` | 部品（上の PNG と、フッターに出す版）を `build/` に作る |
+| `render.sh` | 部品を作り、Chrome のヘッドレスで `docs/images/screen.png` を書き出す |
 
-`build/` は生成物のため Git に入れない。他社アプリのアイコン（Chrome・Discord など）は
-この Mac にインストールされているものから毎回取り出す。
+`build/` は生成物のため Git に入れない。他社アプリのアイコンは、この Mac にインストールされているものから毎回取り出す。
 
 必要なもの: Google Chrome、Swift（Xcode の Command Line Tools）、`shots.js` で
 アイコンを使っているアプリ（Google Chrome・FaceTime・ミュージック）。
-
-手元で確かめるときは、`render.sh` を一度実行して部品を作ってから `index.html` を
-Chrome で開き、ウインドウを 1440×900 にする。
-
-## App Store Connect へ差し替える
-
-リリース（`main` へのマージ）のたびに、release.yml の `screenshots` ジョブが
-`make screenshots` で作り直し、`scripts/asc.py screenshots` でその版の日本語・
-英語（全地域）の枠へ入れ替える。手でドラッグする必要は無い。
-
-- 配信中のバージョンの絵は変えられないため、入れる先はこれから出す版。
-  版が無ければ submit と同じ要領で作る
-- 提出（submit）はこのジョブの成功を待つ。入れ替えの途中は版が審査に出せる
-  状態ではないため。失敗したら直してから、release.yml の失敗したジョブを
-  再実行する
-- 手で入れたいときは、`build/ja` の 6 枚を日本語へ、`build/en` の 6 枚を
-  英語（アメリカ）と英語（カナダ）へ入れる

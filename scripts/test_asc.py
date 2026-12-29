@@ -82,6 +82,87 @@ class SetWhatsNewTests(unittest.TestCase):
         self.assertEqual(self.patched, [("/v1/appStoreVersionLocalizations/loc-ja", JA)])
 
 
+class FindOrCreateVersionTests(unittest.TestCase):
+    """api() を差し替えて、版を作るか、残っている版の番号を書き換えるかを見る。"""
+
+    def setUp(self):
+        self.calls = []
+        self.versions = []
+        self.original_api = asc.api
+        self.original_log = asc.log
+        asc.log = lambda message: None
+
+        def fake_api(method, path, body=None, params=None):
+            if method == "GET":
+                wanted = (params or {}).get("filter[versionString]")
+                return {
+                    "data": [
+                        v
+                        for v in self.versions
+                        if wanted is None or v["attributes"]["versionString"] == wanted
+                    ]
+                }
+            self.calls.append((method, path, body["data"]["attributes"]))
+            return {"data": {"id": "new"}}
+
+        asc.api = fake_api
+
+    def tearDown(self):
+        asc.api = self.original_api
+        asc.log = self.original_log
+
+    def add(self, identifier, version, state):
+        self.versions.append(
+            {"id": identifier, "attributes": {"versionString": version, "appVersionState": state}}
+        )
+
+    def test_creates_when_nothing_is_open(self):
+        self.add("old", "1.2.0", "READY_FOR_DISTRIBUTION")
+        self.assertEqual(asc.find_or_create_version("app", "1.3.0", "AFTER_APPROVAL"), "new")
+        self.assertEqual([c[0] for c in self.calls], ["POST"])
+
+    def test_rejected_version_is_renumbered(self):
+        self.add("old", "1.2.0", "READY_FOR_DISTRIBUTION")
+        self.add("rejected", "1.3.0", "REJECTED")
+        self.assertEqual(asc.find_or_create_version("app", "1.3.1", "MANUAL"), "rejected")
+        self.assertEqual(
+            self.calls,
+            [
+                (
+                    "PATCH",
+                    "/v1/appStoreVersions/rejected",
+                    {"versionString": "1.3.1", "releaseType": "MANUAL"},
+                )
+            ],
+        )
+
+    def test_version_in_review_is_not_renumbered(self):
+        self.add("reviewing", "1.3.0", "IN_REVIEW")
+        asc.find_or_create_version("app", "1.3.1", "AFTER_APPROVAL")
+        self.assertEqual([c[0] for c in self.calls], ["POST"])
+
+    def test_same_version_is_reused(self):
+        self.add("same", "1.3.0", "PREPARE_FOR_SUBMISSION")
+        self.assertEqual(asc.find_or_create_version("app", "1.3.0", "AFTER_APPROVAL"), "same")
+        self.assertEqual(self.calls, [])
+
+
+class StateTests(unittest.TestCase):
+    def setUp(self):
+        self.originals = (asc.app_id, asc.find_version, asc.log)
+        asc.app_id = lambda: "app"
+        asc.log = lambda message: None
+        asc.find_version = lambda app, version: None
+
+    def tearDown(self):
+        asc.app_id, asc.find_version, asc.log = self.originals
+
+    def test_missing_version_is_not_live_yet(self):
+        with self.assertRaises(SystemExit) as raised:
+            asc.cmd_state(types.SimpleNamespace(version="1.3.0", require_live=True))
+        self.assertEqual(raised.exception.code, 2)
+
+
 class ReadNotesTests(unittest.TestCase):
     def test_missing_path(self):
         self.assertIsNone(asc.read_notes(None))
@@ -95,6 +176,36 @@ class ReadNotesTests(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write("\n- One line.\n\n")
             self.assertEqual(asc.read_notes(path), "- One line.")
+
+
+def jpeg_size(path):
+    """JPEG の幅と高さ。大きさの入った区画（SOF）まで読み進める。"""
+    data = open(path, "rb").read()
+    at = 2
+    while data[at + 1] not in (0xC0, 0xC1, 0xC2):
+        at += 2 + int.from_bytes(data[at + 2 : at + 4], "big")
+    return int.from_bytes(data[at + 7 : at + 9], "big"), int.from_bytes(data[at + 5 : at + 7], "big")
+
+
+class ScreenshotFilesTests(unittest.TestCase):
+    def test_images_in_order_without_the_preview(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("02-b.png", "01-a.jpg", "preview.mp4", ".DS_Store"):
+                open(os.path.join(folder, name), "w").close()
+            names = [os.path.basename(path) for path in asc.screenshot_files(folder)]
+        self.assertEqual(names, ["01-a.jpg", "02-b.png"])
+
+    def test_store_images_fit_the_mac_page(self):
+        # 大きさが違う絵は、古い絵を消したあとの取り込みで弾かれ、ページが空のまま止まる。
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "marketing", "app-store")
+        names = {}
+        for language in ("ja", "en"):
+            files = asc.screenshot_files(os.path.join(root, language))
+            names[language] = [os.path.basename(path) for path in files]
+            self.assertTrue(1 <= len(files) <= 10, language)
+            for path in files:
+                self.assertIn(jpeg_size(path), [(1280, 800), (1440, 900), (2560, 1600), (2880, 1800)], path)
+        self.assertEqual(names["ja"], names["en"])
 
 
 if __name__ == "__main__":

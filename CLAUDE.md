@@ -1,4 +1,4 @@
-# AppMixer-MacOS
+# Mixaround
 
 macOS でアプリケーションごとに出力音量を変える（Windows の音量ミキサー相当）アプリ。
 
@@ -32,8 +32,13 @@ docs: deep-dive comparison of virtual-device vs process-tap
 chore: set up develop branch and git conventions
 ```
 
+### 版とタグ（リポジトリ共通ルール）
+- 版（X.Y.Z）は審査に出すときだけ上げる。develop → main の PR をマージすると、タグ `vX.Y.Z` が打たれて審査に出る（`auto-release.yml`）。タグは連番・1 回だけ・動かさない。
+- **main へのマージと `make tag` は所有者がする。頼まれていないのにしない**（審査に出て、取り消せないため）。
+- ビルド番号はいまの時刻から自動で付く。決まりは全リポジトリで同じ中身の `scripts/version.sh`（設定は `scripts/version.conf`）が守る。
+
 ## テスト（必須）
-- 挙動を変える変更には **必ず自動テストを付ける**。テストは `Tests/AppMixerTests` に置き、`make test`（= `swift test`）で通す。CI（build.yml）でも同じものを走らせる。
+- 挙動を変える変更には **必ず自動テストを付ける**。テストは `Tests/MixaroundTests` に置き、`make test`（= `swift test`）で通す。CI（build.yml）でも同じものを走らせる。
 - HAL（CoreAudio）や NSWorkspace に触る処理は、判断の部分を純粋な関数・注入可能な構造に分けてテストする（例: `ProcessIdentity` は `process`/`parent` クロージャを差し替えられる、`AudioAppEnumerator.group` は `AudioProcessRecord` の配列を受ける、`ProcessTap.render` は手作りのバッファで呼べる）。
 - PR を出す前に `make test` と `make build` の両方を通すこと。
 
@@ -41,5 +46,8 @@ chore: set up develop branch and git conventions
 - `docs/feasibility-study.md` — 基礎検討（技術フィージビリティ）
 - `docs/approach-comparison.md` — 実現方式の詳細比較（方式A vs 方式B）
 - `docs/app-store.md` — Mac App Store での配布とリリース手順
-- `docs/release-flow.md` — リリースフロー（main マージで App Store Connect へ自動アップロード）
-- `marketing/screenshots/README.md` — App Store のスクリーンショットの作り方と差し替え手順
+- `docs/app-store-listing.md` — App Store の掲載文の原本（名前・サブタイトル・キーワード・説明文。手で入れる）
+- `docs/release-flow.md` — リリースフロー（main へのマージで App Store Connect へ自動アップロードして審査へ）
+- `marketing/app-store/README.md` — App Store のスクリーンショットとアプリプレビュー（実機で撮ったもの）の撮り方と入れ方
+- `marketing/screenshots/README.md` — README の画面画像の版下（デモ動画も同じ部品を使う）
+- `marketing/demo/README.md` — OpusMeum に載せるデモ動画（版下で再現した画面を動かしたもの）の作り方と台本の直し方

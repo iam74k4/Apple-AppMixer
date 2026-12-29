@@ -1,12 +1,11 @@
-// shots.js の中身から 1 枚ぶんの画面を組み立てる。
+// アプリのポップオーバーを HTML で組み立てる。README の画面画像とデモ動画（../demo）が使う。
 // ポップオーバーの構造は ContentView / AppRowView をそのまま写している。
 // アプリ側のレイアウトや文言を変えたら、ここも合わせること。
+// デモ動画の版下（../demo/video.html）も、ここのポップオーバーをそのまま使う（末尾の ?mode=video）。
 
 (() => {
   const params = new URLSearchParams(location.search);
   const lang = params.get("lang") === "en" ? "en" : "ja";
-  const shot = window.SHOTS.find((s) => s.id === params.get("shot")) || window.SHOTS[0];
-  const copy = shot.copy[lang];
   const version = (window.META && window.META.version) || "1.0";
 
   document.documentElement.lang = lang;
@@ -14,7 +13,7 @@
   /** { ja, en } の値をいまの言語で取り出す。それ以外はそのまま。 */
   const t = (v) => (v && typeof v === "object" && ("ja" in v || "en" in v) ? v[lang] : v);
 
-  // AppMixer 自身の文言。bundle/<言語>.lproj/Localizable.strings と同じにする。
+  // Mixaround 自身の文言。bundle/<言語>.lproj/Localizable.strings と同じにする。
   const UI = {
     ja: {
       all: "すべて",
@@ -88,15 +87,6 @@
   const divider = (cls) => h("div", { class: `divider ${cls || ""}` });
   const pct = (v) => `${Math.round(v * 100)}%`;
 
-  /** 倍率 z で描く要素を、キャンバス上の (x, y) に置く。 */
-  function place(el, x, y, z) {
-    el.style.position = "absolute";
-    el.style.setProperty("--z", z);
-    el.style.left = `${x / z}px`;
-    el.style.top = `${y / z}px`;
-    return el;
-  }
-
   // ─── ポップオーバー ───────────────────────────────────────
 
   function slider(value, { disabled = false } = {}) {
@@ -152,7 +142,7 @@
       : null;
 
     if (r.menu && output) {
-      // 出力先ボタンの真下に開く。画面の端にかかる分は layoutSide で押し戻す。
+      // 出力先ボタンの真下に開く。
       output.style.position = "relative";
       output.append(menu(r.menu, r.output));
     }
@@ -187,7 +177,7 @@
   function popover(p, z) {
     const header = h("div", { class: "hstack header" },
       h("span", { style: { color: "var(--accent)", display: "flex" } }, sym("slider.vertical.3", 13)),
-      h("span", { class: "title", text: "AppMixer" }),
+      h("span", { class: "title", text: "Mixaround" }),
       h("span", { class: "spacer" }),
       h("span", { class: "hstack device" },
         sym("hifispeaker", 12),
@@ -254,174 +244,25 @@
     );
   }
 
-  // ─── メニューバー ────────────────────────────────────────
-
-  function menubar(z) {
-    const clock = lang === "ja" ? "9月29日(月)  9:41" : "Mon Sep 29  9:41 AM";
-    const appmixer = h("span", { class: "item selected" }, sym("slider.vertical.3", 14));
-    const bar = h("div", { class: "menubar", style: { "--z": z } },
-      appmixer,
-      h("span", { class: "item" }, sym("battery.75percent", 13)),
-      h("span", { class: "item" }, sym("wifi", 13)),
-      h("span", { class: "item" }, sym("switch.2", 13)),
-      h("span", { class: "item", text: clock }),
-    );
-    return { bar, appmixer };
-  }
-
-  // ─── 背景 ─────────────────────────────────────────────────
-
-  /** 無地に近い暗い面。ポップオーバーの後ろにだけ、ごく弱い光を置く。 */
-  function wallpaper() {
-    return h("div", { class: "wallpaper" }, h("div", { class: "glow" }));
-  }
-
-  // ─── 文字組み ────────────────────────────────────────────
-
-  function points(list) {
-    return h("div", { class: "points" },
-      list.map((p) =>
-        h("div", { class: "point" },
-          p.icon ? icon(p.icon) : h("span", { class: "dot" }, sym(p.symbol, 19)),
-          h("span", { text: p.text }),
-          p.chip ? h("span", { class: `chip ${p.gray ? "gray" : ""}`, text: p.chip }) : null,
-        ),
-      ),
-    );
-  }
-
-  function copyBlock(c) {
-    return h("div", { class: "copy" },
-      c.eyebrow ? h("div", { class: "eyebrow", text: c.eyebrow }) : null,
-      h("div", { class: "headline", text: c.headline }),
-      c.sub ? h("div", { class: "sub", text: c.sub }) : null,
-      c.points ? points(c.points) : null,
-    );
-  }
-
-  /** 見出しが幅に収まるまで文字を小さくする。改行は文言どおりのまま。 */
-  function fit(el, maxWidth) {
-    // 箱の幅ではなく文字そのものの幅で比べる。scrollWidth は整数に丸められ、
-    // 箱の幅（小数）と比べると常に「はみ出し」になってしまう。
-    el.style.width = "max-content";
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.getBoundingClientRect().width > maxWidth && size > 30) {
-      size -= 1;
-      el.style.fontSize = `${size}px`;
-    }
-    el.style.width = "";
-  }
-
-  // ─── レイアウト ──────────────────────────────────────────
-
   const canvas = document.getElementById("canvas");
 
-  /** 左に文字、右にメニューバーから開いたポップオーバー。 */
-  function layoutSide() {
-    const z = shot.z;
-    canvas.append(wallpaper());
-
-    const { bar, appmixer } = menubar(z);
-    canvas.append(bar);
-
-    const pop = popover(shot.popover, z);
+  /** README の画面画像（800×500）。全リポジトリ共通の地に、ポップオーバーだけを置く。 */
+  function layoutReadme() {
+    document.body.style.background = "#222226";
+    const pop = popover(window.README_POPOVER, 1.35);
     pop.style.position = "absolute";
     canvas.append(pop);
-
-    const text = copyBlock(copy);
-    canvas.append(text);
-
-    // メニューバーのアイコンの真下に開く（画面の右端に収まるよう押し戻す）。
-    const item = appmixer.getBoundingClientRect();
-    const width = pop.getBoundingClientRect().width;
-    const margin = 56;
-    const left = Math.min(item.left - 8 * z, 1440 - margin - width);
-    pop.style.left = `${left / z}px`;
-    pop.style.top = `${24 + 5}px`;
-
-    // 文字は左の余白の縦中央に。
-    const textWidth = Math.max(400, left - 80 - 48);
-    text.style.width = `${textWidth}px`;
-    fit(text.querySelector(".headline"), textWidth);
-    const th = text.getBoundingClientRect().height;
-    text.style.top = `${Math.round((900 - th) / 2 + 12)}px`;
-
-    // メニューは画面からはみ出さないよう、macOS と同じく内側へ押し戻す。
-    for (const m of pop.querySelectorAll(".menu")) {
-      const over = m.getBoundingClientRect().right - (1440 - 24);
-      if (over > 0) m.style.left = `${-6 - over / z}px`;
-    }
+    const { width, height } = pop.getBoundingClientRect();
+    pop.style.left = `${(800 - width) / 2 / 1.35}px`;
+    pop.style.top = `${(500 - height) / 2 / 1.35}px`;
   }
 
-  function layoutCompare() {
-    const z = shot.z;
-    canvas.append(wallpaper());
-
-    const head = h("div", { class: "center-copy" },
-      h("div", { class: "eyebrow", text: copy.eyebrow }),
-      h("div", { class: "headline", text: copy.headline }),
-      h("div", { class: "sub", text: copy.sub }),
-    );
-    canvas.append(head);
-
-    const sides = shot.sides.map((side) =>
-      h("div", { class: "side" },
-        h("div", { class: "caption" }, sym(side.symbol, 20), h("span", { text: t(side.caption) })),
-        popover(side.popover, z),
-      ),
-    );
-    const swap = h("div", { class: "swapbox" },
-      h("div", { class: "swap" }, sym("arrow.left.arrow.right", 24)),
-      h("div", { class: "swaplabel", text: copy.swap }),
-    );
-    const row = h("div", { class: "compare" }, sides[0], swap, sides[1]);
-    canvas.append(row);
-
-    const hh = head.getBoundingClientRect().height;
-    const rh = row.getBoundingClientRect().height;
-    const gap = 44;
-    const top = Math.round((900 - (hh + gap + rh)) / 2);
-    head.style.top = `${top}px`;
-    row.style.top = `${top + hh + gap}px`;
+  if (params.get("mode") === "video") {
+    // デモ動画の版下（../demo/video.html）には、配置をせず部品だけを渡す。
+    // ポップオーバーをここと別に組むと、アプリの画面を変えたときに片方だけ古くなる。
+    window.AM = { popover, sym, h, t };
+  } else {
+    // 画像とフォントの読み込みは、render.sh が Chrome に渡す --virtual-time-budget で待つ。
+    layoutReadme();
   }
-
-  function layoutGrid() {
-    canvas.append(wallpaper());
-
-    const head = h("div", { class: "center-copy" },
-      h("div", { class: "brand" }, icon("appmixer"), h("span", { class: "name", text: "AppMixer" })),
-      h("div", { class: "headline", style: { fontSize: lang === "ja" ? "54px" : "58px" }, text: copy.headline }),
-    );
-    canvas.append(head);
-
-    const grid = h("div", { class: "grid" },
-      copy.features.map((f) =>
-        h("div", { class: "card" },
-          h("span", { class: "dot" }, sym(f.symbol, 28)),
-          h("span", { style: { whiteSpace: "pre-line" }, text: f.text }),
-        ),
-      ),
-    );
-    canvas.append(grid);
-
-    const trust = h("div", { class: "trust" },
-      copy.trust.map((c) => h("div", { class: "pill" }, sym(c.symbol, 21), h("span", { text: c.text }))),
-    );
-    canvas.append(trust);
-
-    const req = h("div", { class: "requirement", text: copy.requirement });
-    canvas.append(req);
-
-    const heights = [head, grid, trust, req].map((el) => el.getBoundingClientRect().height);
-    const gaps = [46, 40, 22];
-    const total = heights.reduce((a, b) => a + b, 0) + gaps.reduce((a, b) => a + b, 0);
-    let y = Math.round((900 - total) / 2);
-    [head, grid, trust, req].forEach((el, i) => {
-      el.style.top = `${y}px`;
-      y += heights[i] + (gaps[i] || 0);
-    });
-  }
-
-  // 画像とフォントの読み込みは、render.sh が Chrome に渡す --virtual-time-budget で待つ。
-  ({ side: layoutSide, compare: layoutCompare, grid: layoutGrid })[shot.layout]();
 })();

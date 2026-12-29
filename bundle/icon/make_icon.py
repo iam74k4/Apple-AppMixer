@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AppMixer のアプリアイコンを生成する。
+"""Mixaround のアプリアイコンを生成する。
 
 SVG を描いてから、.icns に必要なサイズの PNG を AppIcon.iconset/ へ書き出す。
 .icns への変換は macOS の iconutil が要るので Makefile 側で行う。
@@ -36,7 +36,7 @@ FADERS = [0.72, 0.38, 0.58]
 # ごく薄い縁を足して形が分かるようにする。暗背景版は落ち影だけで足りる。
 PALETTES = {
     "dark": dict(
-        # ポートフォリオ（astlog.dev）に載せている版に合わせ、黒に近づける。
+        # ポートフォリオ（opushall.dev）に載せている版に合わせ、黒に近づける。
         # 上はダーク外観のいちばん奥の灰（systemGray6）、下は黒。
         bg_top="#1C1C1E", bg_bottom="#000000",
         track="#FFFFFF", track_opacity=0.16,
