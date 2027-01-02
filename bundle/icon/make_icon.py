@@ -36,15 +36,16 @@ FADERS = [0.72, 0.38, 0.58]
 # ごく薄い縁を足して形が分かるようにする。暗背景版は落ち影だけで足りる。
 PALETTES = {
     "dark": dict(
-        # 地は SnipShot のアイコンと同じ墨。Dock に並べたときに黒がそろうよう、単色にする。
-        bg_top="#17171A", bg_bottom="#17171A",
+        # 地は Apple 標準のダークのアイコンと同じグラデーション（Icon Composer の system-dark を
+        # macOS 27 の見た目で書き出して測った値）。SnipShot・Nonet・MenuBarTuck とも同じ。
+        bg_top="#1F1F1F", bg_bottom="#0F0F0F", bg_inset=0.1,
         track="#FFFFFF", track_opacity=0.16,
         accent="#0A84FF",              # ダーク外観のシステムブルー
         level_opacity=0.55,
         hairline=None,
     ),
     "light": dict(
-        bg_top="#FFFFFF", bg_bottom="#E6E6EB",
+        bg_top="#FFFFFF", bg_bottom="#E6E6EB", bg_inset=0,
         track="#000000", track_opacity=0.14,
         accent="#007AFF",              # ライト外観のシステムブルー
         level_opacity=0.55,
@@ -53,7 +54,7 @@ PALETTES = {
 }
 
 
-def svg(bg_top, bg_bottom, track, track_opacity, accent, level_opacity, hairline) -> str:
+def svg(bg_top, bg_bottom, bg_inset, track, track_opacity, accent, level_opacity, hairline) -> str:
     x0 = MARGIN
     y0 = MARGIN
     # 16px まで縮めるとトラックが 1px を割るため、実寸より太めに取る。
@@ -69,8 +70,8 @@ def svg(bg_top, bg_bottom, track, track_opacity, accent, level_opacity, hairline
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">',
         '<defs>',
         '  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">',
-        f'    <stop offset="0" stop-color="{bg_top}"/>',
-        f'    <stop offset="1" stop-color="{bg_bottom}"/>',
+        f'    <stop offset="{bg_inset}" stop-color="{bg_top}"/>',
+        f'    <stop offset="{1 - bg_inset}" stop-color="{bg_bottom}"/>',
         '  </linearGradient>',
         '  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">',
         '    <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000000" flood-opacity="0.38"/>',
