@@ -7,19 +7,19 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleName</key>
-    <string>Mixaround</string>
+    <string>AppMixer</string>
     <key>CFBundleDisplayName</key>
-    <string>Mixaround</string>
-    <!-- 前の名前（AppMixer）のまま変えない。変えると別のアプリになり、
+    <string>AppMixer</string>
+    <!-- 変えない。変えると別のアプリになり、
          使っている人に更新が届かず、設定と許可も引き継がれない。 -->
     <key>CFBundleIdentifier</key>
     <string>com.iam74k4.AppMixer</string>
     <key>CFBundleExecutable</key>
-    <string>Mixaround</string>
+    <string>AppMixer</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2.1</string>
+    <string>1.2.2</string>
     <!-- ビルド時に Makefile がいまの時刻（1970 年からの分）で上書きするので、
          手で編集しない（scripts/version.sh の build-number）。 -->
     <key>CFBundleVersion</key>
@@ -42,6 +42,6 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Mixaround はアプリごとの音量を調整するために各アプリの音声を取得し、音量を変えて出力し直します。音声の録音・保存・送信は行いません。</string>
+    <string>AppMixer はアプリごとの音量を調整するために各アプリの音声を取得し、音量を変えて出力し直します。音声の録音・保存・送信は行いません。</string>
 </dict>
 </plist>

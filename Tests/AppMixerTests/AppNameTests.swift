@@ -1,8 +1,7 @@
 import XCTest
-@testable import Mixaround
+@testable import AppMixer
 
-/// 名前を AppMixer から Mixaround に変えたときの決まり。
-/// 見える名前は新しいもの、使っている人の設定と更新をつなぐ ID は前のものにする。
+/// アプリの名前と、使っている人の設定と更新をつなぐ ID の決まり。
 final class AppNameTests: XCTestCase {
 
     private var root: URL {
@@ -15,18 +14,18 @@ final class AppNameTests: XCTestCase {
         return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
-    func testVisibleNameIsMixaround() throws {
+    func testVisibleNameIsAppMixer() throws {
         let plist = try infoPlist()
-        XCTAssertEqual(plist["CFBundleName"] as? String, "Mixaround")
-        XCTAssertEqual(plist["CFBundleDisplayName"] as? String, "Mixaround")
-        XCTAssertEqual(plist["CFBundleExecutable"] as? String, "Mixaround")
+        XCTAssertEqual(plist["CFBundleName"] as? String, "AppMixer")
+        XCTAssertEqual(plist["CFBundleDisplayName"] as? String, "AppMixer")
+        XCTAssertEqual(plist["CFBundleExecutable"] as? String, "AppMixer")
     }
 
     func testBundleIdentifierStaysSoUpdatesReachExistingUsers() throws {
         XCTAssertEqual(try infoPlist()["CFBundleIdentifier"] as? String, "com.iam74k4.AppMixer")
     }
 
-    func testStorageKeysStaySoSettingsSurviveTheRename() {
+    func testStorageKeysStaySoSettingsSurviveUpdates() {
         XCTAssertEqual(MixerModel.settingKeyPrefix, "appmixer.setting.")
         XCTAssertEqual(MixerModel.duckingEnabledKey, "appmixer.ducking.enabled")
         XCTAssertEqual(MixerModel.duckLevelKey, "appmixer.ducking.level")
@@ -35,11 +34,12 @@ final class AppNameTests: XCTestCase {
         XCTAssertEqual(MixerModel.reviewPromptKey, "appmixer.review.prompt")
     }
 
-    func testTranslationsDoNotShowTheOldName() throws {
+    func testTranslationsShowTheSameName() throws {
         let bundle = root.appendingPathComponent("bundle")
         for path in ["en.lproj/Localizable.strings", "en.lproj/InfoPlist.strings", "ja.lproj/Localizable.strings"] {
             let text = try String(contentsOf: bundle.appendingPathComponent(path), encoding: .utf8)
-            XCTAssertFalse(text.contains("AppMixer"), "\(path) に前の名前が残っている")
+            XCTAssertTrue(text.contains("AppMixer"), "\(path) にアプリの名前が無い")
+            XCTAssertFalse(text.contains("Mixaround"), "\(path) に、使わないことにした名前が残っている")
         }
     }
 

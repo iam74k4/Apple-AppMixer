@@ -16,7 +16,7 @@ enum Mixer {
 }
 
 @main
-struct MixaroundApp: App {
+struct AppMixerApp: App {
 
     var body: some Scene {
         MenuBarExtra {

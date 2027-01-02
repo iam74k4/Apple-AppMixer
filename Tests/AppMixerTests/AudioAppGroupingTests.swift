@@ -1,7 +1,7 @@
 import XCTest
 import AppKit
 import CoreAudio
-@testable import Mixaround
+@testable import AppMixer
 
 /// 音声プロセスをアプリ単位にまとめる処理。HAL には触らない。
 final class AudioAppGroupingTests: XCTestCase {
@@ -61,7 +61,7 @@ final class AudioAppGroupingTests: XCTestCase {
     }
 
     func testOwnProcessIsExcluded() {
-        let me = regular(20, "com.iam74k4.AppMixer", "Mixaround")
+        let me = regular(20, "com.iam74k4.AppMixer", "AppMixer")
         XCTAssertTrue(group([record(1, pid: 20, output: true)], owners: [20: me]).isEmpty)
     }
 

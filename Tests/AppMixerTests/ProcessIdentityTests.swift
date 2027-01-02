@@ -1,6 +1,6 @@
 import XCTest
 import AppKit
-@testable import Mixaround
+@testable import AppMixer
 
 /// 本体アプリの解決。実在しないプロセスの組み合わせを作って判断だけを試す。
 final class ProcessIdentityTests: XCTestCase {

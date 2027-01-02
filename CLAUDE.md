@@ -1,4 +1,4 @@
-# Mixaround
+# AppMixer
 
 macOS でアプリケーションごとに出力音量を変える（Windows の音量ミキサー相当）アプリ。
 
@@ -38,7 +38,7 @@ chore: set up develop branch and git conventions
 - ビルド番号はいまの時刻から自動で付く。決まりは全リポジトリで同じ中身の `scripts/version.sh`（設定は `scripts/version.conf`）が守る。
 
 ## テスト（必須）
-- 挙動を変える変更には **必ず自動テストを付ける**。テストは `Tests/MixaroundTests` に置き、`make test`（= `swift test`）で通す。CI（build.yml）でも同じものを走らせる。
+- 挙動を変える変更には **必ず自動テストを付ける**。テストは `Tests/AppMixerTests` に置き、`make test`（= `swift test`）で通す。CI（build.yml）でも同じものを走らせる。
 - HAL（CoreAudio）や NSWorkspace に触る処理は、判断の部分を純粋な関数・注入可能な構造に分けてテストする（例: `ProcessIdentity` は `process`/`parent` クロージャを差し替えられる、`AudioAppEnumerator.group` は `AudioProcessRecord` の配列を受ける、`ProcessTap.render` は手作りのバッファで呼べる）。
 - PR を出す前に `make test` と `make build` の両方を通すこと。
 

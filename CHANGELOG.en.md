@@ -7,9 +7,9 @@ CHANGELOG.md の同じバージョンの節と同じ中身を英語で書く。r
 App Store は平文をそのまま出すので、節の中に見出しや Markdown を書かず、1 項目を 1 行にする。
 -->
 
-## [1.2.1] - 2026-12-28
+## [1.2.2] - 2026-12-29
 
-- The app is now called Mixaround. Your volume and output settings carry over.
+- If you use the app regularly, it may ask you to rate it on the App Store.
 
 ## [1.2.0] - 2026-11-16
 

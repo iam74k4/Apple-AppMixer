@@ -13,14 +13,14 @@ enum AudioDeviceEnumerator {
 
     /// 自前のプライベート集約デバイスに付ける名前の頭。作る側（ProcessTap）と
     /// 除く側（下の outputDevices）がずれると、出力先の選択肢に自分のデバイスが並ぶ。
-    static let ownAggregateNamePrefix = "Mixaround-"
+    static let ownAggregateNamePrefix = "AppMixer-"
 
     static func isOwnAggregate(name: String) -> Bool {
         name.hasPrefix(ownAggregateNamePrefix)
     }
 
     /// 出力可能なデバイスを列挙する。
-    /// Mixaround 自身が作ったプライベート集約デバイスは除外する。
+    /// AppMixer 自身が作ったプライベート集約デバイスは除外する。
     static func outputDevices() -> [AudioDevice] {
         let deviceIDs = CoreAudioObject.readArray(.system, selector: kAudioHardwarePropertyDevices)
         var devices: [AudioDevice] = []
