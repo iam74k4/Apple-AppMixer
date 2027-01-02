@@ -9,7 +9,7 @@ App Store は平文をそのまま出すので、節の中に見出しや Markdo
 
 ## [1.2.3] - Unreleased
 
-- No changes yet.
+- Matched the icon background to the standard macOS dark color.
 
 ## [1.2.2] - 2026-12-29
 
