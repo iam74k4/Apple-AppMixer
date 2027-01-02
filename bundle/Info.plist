@@ -19,7 +19,7 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2.2</string>
+    <string>1.2.3</string>
     <!-- ビルド時に Makefile がいまの時刻（1970 年からの分）で上書きするので、
          手で編集しない（scripts/version.sh の build-number）。 -->
     <key>CFBundleVersion</key>
